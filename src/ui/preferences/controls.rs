@@ -240,6 +240,10 @@ impl Pad {
                     }),
                 ))
             }
+            _ if id == "TELEMETRY_DESCRIPTION_STATIC" => body
+                .text_color(self.color(0x555555, 0xbbbbbb))
+                .whitespace_normal()
+                .child(label.replace("\\n", "\n")),
             _ if id == "STYLEDESCRIPTION_STATIC" => body.text_color(rgb(0x0078d7)).child(self.control_value(id)),
             _ => body
                 .when(c.kind == "rtext", Styled::text_right)

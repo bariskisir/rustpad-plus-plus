@@ -6,6 +6,7 @@ mod assets;
 mod editor;
 mod foundation;
 mod state;
+mod telemetry;
 mod ui;
 pub mod updates;
 #[cfg(feature = "test-support")]

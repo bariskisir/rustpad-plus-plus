@@ -23,6 +23,7 @@ pub mod run;
 mod selection;
 mod smart;
 pub mod table;
+mod telemetry;
 mod theme;
 mod udl;
 mod utilities;
@@ -251,6 +252,9 @@ impl Pad {
         }
         if pad.settings.updates {
             pad.updates(false, w, cx)
+        }
+        if pad.settings.telemetry_enabled && !cfg!(any(test, feature = "test-support")) {
+            pad.track_startup_telemetry(cx);
         }
         pad.watch(w, cx);
         pad

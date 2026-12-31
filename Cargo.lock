@@ -6500,7 +6500,7 @@ dependencies = [
 
 [[package]]
 name = "rustpad-plus-plus"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "chardetng",
@@ -6531,6 +6531,7 @@ dependencies = [
  "trash",
  "ureq",
  "url",
+ "uuid",
  "windows-registry 0.101.0",
  "winresource",
  "zip",

@@ -40,6 +40,10 @@ impl Locale {
         NAMES[self.0]
     }
 
+    pub fn code(self) -> &'static str {
+        CODES[self.0]
+    }
+
     fn lookup(self, key: &str) -> Option<&'static str> {
         TRANSLATIONS[self.0]
             .get_or_init(|| serde_json::from_str(SOURCES[self.0]).unwrap_or_default())

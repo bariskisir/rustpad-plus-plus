@@ -30,6 +30,7 @@ use super::library::{Entry, Library};
 pub static PRESETS: LazyLock<Library<Preset>> = include!(concat!(env!("OUT_DIR"), "/themes.rs"));
 pub const DEFAULT: &str = "Default (stylers.xml)";
 pub const GLOBAL: &str = "Global Styles";
+pub const STYLE_PAGE: usize = 25;
 pub const STYLES: [(&str, &str, &str); 16] = [
     ("Global override", "override_fg", "override_bg"),
     ("Default Style", "foreground", "background"),

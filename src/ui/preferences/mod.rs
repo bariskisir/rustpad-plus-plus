@@ -4,7 +4,7 @@ mod controls;
 mod lists;
 use super::*;
 use crate::{
-    foundation::appearance::{Control, FORMS, GLOBAL},
+    foundation::appearance::{Control, FORMS, GLOBAL, STYLE_PAGE},
     state::options::field_index,
 };
 use gpui_kit::component::input::Input;
@@ -32,7 +32,7 @@ impl Pad {
                 .border_color(self.color(0x7f8794, 0x555555))
                 .bg(self.paper())
                 .p(px(0.6));
-            for (index, section) in FORMS.iter().take(24).enumerate() {
+            for (index, section) in FORMS.iter().take(STYLE_PAGE).enumerate() {
                 tabs = tabs.child(
                     div()
                         .id(("page", index))

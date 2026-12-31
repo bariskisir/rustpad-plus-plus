@@ -142,6 +142,10 @@ Select a style with a keyword list to review its built-in words. Add words in th
 
 The editor writes `preferences.json` in the profile directory. Close all editor windows before changing it externally. The [schema](schemas/settings.schema.json) describes the stored values.
 
+## Telemetry
+
+At application startup, Rustpad++ sends an anonymous installation ID, application version, platform and interface locale to Microsoft Application Insights to count active users. No file content, paths or settings are sent. Turn off **Share anonymous usage telemetry** under **Settings → Preferences → Telemetry** to opt out.
+
 ## Launch options
 
 Open a file at a specific location with `rustpad-plus-plus -n10 -c4 example.rs`. Lines and character columns start at one. The `-p` option uses a zero-based byte position. Use `--` before file names that begin with a dash.

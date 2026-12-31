@@ -38,6 +38,7 @@ mod sql;
 mod status;
 mod symbols;
 mod tabs;
+mod telemetry;
 mod toolbar;
 mod updater;
 mod vertical;

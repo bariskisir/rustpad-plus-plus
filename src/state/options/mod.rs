@@ -5,7 +5,7 @@ mod indentation;
 mod styles;
 use super::*;
 use crate::foundation::{
-    appearance::{FORMS, GLOBAL, PRESETS, STYLES},
+    appearance::{FORMS, GLOBAL, PRESETS, STYLE_PAGE, STYLES},
     catalog, platform,
 };
 
@@ -34,7 +34,7 @@ impl Pad {
         self.workspace.before_settings = Some(self.settings.clone());
         self.dialog = if style { "style" } else { "settings" }.into();
         self.workspace.form = Form { language: GLOBAL.into(), ..Default::default() };
-        self.show_page(if style { 24 } else { 0 }, w, cx);
+        self.show_page(if style { STYLE_PAGE } else { 0 }, w, cx);
     }
     pub fn show_page(&mut self, page: usize, w: &mut Window, cx: &mut Context<Self>) {
         self.workspace.form.page = page;
@@ -65,7 +65,7 @@ impl Pad {
         cx.notify()
     }
     pub fn read_page(&mut self, cx: &App) {
-        if self.workspace.form.page == 24 {
+        if self.workspace.form.page == STYLE_PAGE {
             return self.read_style_fields(cx);
         }
         for item in &FORMS[self.workspace.form.page].items {

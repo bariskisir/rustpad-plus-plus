@@ -21,6 +21,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+pub const APP_NAME: &str = "Rustpad++";
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const DEFAULT_REPO_NAME: &str = env!("CARGO_PKG_NAME");
 pub const DEFAULT_REPO_OWNER: &str = "bariskisir";
@@ -52,6 +53,8 @@ pub struct Settings {
     pub backup_mode: u8,
     pub backup_directory: String,
     pub updates: bool,
+    #[schemars(description = "Share anonymous startup telemetry with Microsoft Application Insights.")]
+    pub telemetry_enabled: bool,
     pub recent: Vec<PathBuf>,
     pub session: Vec<PathBuf>,
     pub shortcuts: BTreeMap<String, String>,
@@ -95,6 +98,7 @@ impl Default for Settings {
             backup_mode: 0,
             backup_directory: String::new(),
             updates: true,
+            telemetry_enabled: true,
             recent: vec![],
             session: vec![],
             macros: BTreeMap::new(),

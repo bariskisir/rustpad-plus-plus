@@ -79,9 +79,9 @@ impl Pad {
                 let page = self.workspace.form.page;
                 let next = match key {
                     "home" => 0,
-                    "end" => 23,
+                    "end" => crate::foundation::appearance::STYLE_PAGE - 1,
                     "up" => page.saturating_sub(1),
-                    _ => (page + 1).min(23),
+                    _ => (page + 1).min(crate::foundation::appearance::STYLE_PAGE - 1),
                 };
                 self.read_page(cx);
                 self.show_page(next, w, cx);

@@ -68,6 +68,7 @@ impl Pad {
             "CHECK_DEFAULTTABVALUE" => self.chosen_indent().inherited,
             "CHECK_BACKSPACEUNINDENT" => self.chosen_indent().unindent,
             "CHECK_WORDWRAPBYDEFAULT" => s.wrap,
+            "CHECK_TELEMETRY_ENABLED" => s.telemetry_enabled,
             "CHECK_COLUMN2MULTIEDITING" => s.enabled("CHECK_MULTISELECTION") && s.enabled(id),
             _ if group(id).is_some_and(|g| g[0] == id) => {
                 !group(id).is_some_and(|g| g[1..].iter().any(|v| s.enabled(v)))
@@ -178,6 +179,7 @@ impl Pad {
             | "RADIO_DARKMODE_DARKMODE"
             | "RADIO_DARKMODE_FOLLOWWINDOWS"
             | "CHECK_WORDWRAPBYDEFAULT"
+            | "CHECK_TELEMETRY_ENABLED"
             | "CHECK_ADDNEWDOCONSTARTUP"
             | "CHECK_USECONTENTASTABNAME"
             | "OPENSAVEDIR_CHECK_DROPFOLDEROPENFILES"
@@ -257,6 +259,11 @@ impl Pad {
             }
             "CHECK_WORDWRAPBYDEFAULT" => {
                 s.wrap = on;
+                cx.notify();
+                return;
+            }
+            "CHECK_TELEMETRY_ENABLED" => {
+                s.telemetry_enabled = on;
                 cx.notify();
                 return;
             }

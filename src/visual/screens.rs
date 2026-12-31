@@ -15,7 +15,7 @@ pub(super) fn selected() -> Vec<String> {
     ]
     .map(String::from)
     .to_vec();
-    screens.extend((0..24).map(|i| format!("page-{i}")));
+    screens.extend((0..crate::foundation::appearance::STYLE_PAGE).map(|i| format!("page-{i}")));
     screens.extend([
         "smart".to_owned(),
         "incremental".to_owned(),
@@ -124,6 +124,7 @@ pub(super) fn selected() -> Vec<String> {
             "indent-rust",
             "page-14",
             "page-18",
+            "page-24",
             "lexer-fields",
             "history-menu",
             "current-line",

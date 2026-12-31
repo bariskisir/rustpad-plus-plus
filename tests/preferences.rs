@@ -18,9 +18,10 @@ fn init(cx: &mut TestAppContext) {
 #[test]
 fn presets_and_defaults() {
     let s: Settings = serde_json::from_str("{}").unwrap();
-    assert_eq!(FORMS.len(), 25);
+    assert_eq!(FORMS.len(), 26);
     assert_eq!(FORMS[16].title, "Backup");
-    assert_eq!(FORMS[24].title, "Style Configurator");
+    assert_eq!(FORMS[24].title, "Telemetry");
+    assert_eq!(FORMS[25].title, "Style Configurator");
     assert_eq!(PRESETS.keys().count(), 24);
     assert!(s.restore && s.snapshot);
     assert_eq!(s.backup_seconds, 7);
@@ -82,7 +83,7 @@ fn style_preview_and_backup_options(cx: &mut TestAppContext) {
         assert!(!pad.option_checked("RADIO_CLM_FRAME"));
         pad.toggle_option("RADIO_CLM_HILITE", w, cx);
     });
-    for i in 0..24 {
+    for i in 0..25 {
         pad.update_in(cx, |pad, w, cx| pad.show_page(i, w, cx));
         cx.run_until_parked()
     }
@@ -182,7 +183,7 @@ fn page_keys_preview_and_cancel_without_editing_document(cx: &mut TestAppContext
     pad.update_in(cx, |pad, w, cx| pad.open_form(false, w, cx));
     cx.simulate_keystrokes("end up");
     pad.update_in(cx, |pad, w, cx| {
-        assert_eq!(pad.workspace.form.page, 22);
+        assert_eq!(pad.workspace.form.page, 23);
         pad.show_page(18, w, cx);
         pad.toggle_option("DATETIMEFORMAT_REVERSEORDER_CHECK", w, cx);
     });

@@ -77,6 +77,11 @@
       "type": "boolean",
       "default": true
     },
+    "telemetry_enabled": {
+      "description": "Share anonymous startup telemetry with Microsoft Application Insights.",
+      "type": "boolean",
+      "default": true
+    },
     "recent": {
       "type": "array",
       "items": {
