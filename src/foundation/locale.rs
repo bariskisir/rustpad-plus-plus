@@ -1,8 +1,8 @@
 use super::Settings;
 use std::{collections::HashMap, sync::OnceLock};
 
-pub const NAMES: [&str; 7] = ["English", "Deutsch", "Español", "Français", "日本語", "Türkçe", "简体中文"];
-const CODES: [&str; NAMES.len()] = ["en", "de", "es", "fr", "ja", "tr", "zh-CN"];
+pub const NAMES: [&str; 8] = ["English", "Deutsch", "Español", "Français", "日本語", "Türkçe", "简体中文", "Українська"];
+const CODES: [&str; NAMES.len()] = ["en", "de", "es", "fr", "ja", "tr", "zh-CN", "uk"];
 pub(crate) const SOURCES: [&str; NAMES.len()] = [
     include_str!("../../locales/en.json"),
     include_str!("../../locales/de.json"),
@@ -11,6 +11,7 @@ pub(crate) const SOURCES: [&str; NAMES.len()] = [
     include_str!("../../locales/ja.json"),
     include_str!("../../locales/tr.json"),
     include_str!("../../locales/zh-CN.json"),
+    include_str!("../../locales/uk.json"),
 ];
 
 type Dictionary = HashMap<String, String>;

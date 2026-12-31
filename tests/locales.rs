@@ -33,6 +33,10 @@ fn language_codes_and_saved_names_select_the_same_catalog() {
         ("en_GB", "English"),
         ("de", "Deutsch"),
         ("zh-Hans", "简体中文"),
+        ("uk", "Українська"),
+        ("uk-UA", "Українська"),
+        ("uk_UA", "Українська"),
+        ("Українська", "Українська"),
         ("English", "English"),
         ("unknown", "English"),
     ] {
@@ -40,6 +44,15 @@ fn language_codes_and_saved_names_select_the_same_catalog() {
         assert_eq!(settings.locale().name(), name);
     }
     assert_eq!(settings.tr("File"), "File");
+}
+
+#[test]
+fn ukrainian_locale_returns_translated_interface_text() {
+    let mut settings = Settings::default();
+    settings.values.insert("COMBO_LOCALIZATION".into(), "uk-UA".into());
+    assert_eq!(settings.locale().name(), "Українська");
+    assert_eq!(settings.tr("File"), "Файл");
+    assert_eq!(settings.tr("Window"), "Вікно");
 }
 
 #[test]
