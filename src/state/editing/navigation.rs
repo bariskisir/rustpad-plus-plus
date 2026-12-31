@@ -37,10 +37,10 @@ impl Pad {
         let editor = self.input();
         let input = editor.read(cx);
         let text = input.value();
-        let page = input.visible_row_range().map_or(1, |range| range.len().saturating_sub(1).max(1));
+        let page = vertical::page_size(input);
         let cursor = input.cursor();
         let tabs = self.tab_width().max(1);
-        let rect = self.workspace.rectangle.get_or_insert_with(|| Rectangle::new(id, &text, cursor, tabs));
+        let rect = self.selection_mut().rectangle.get_or_insert_with(|| Rectangle::new(id, &text, cursor, tabs));
         if rect.document != id {
             *rect = Rectangle::new(id, &text, cursor, tabs);
         }

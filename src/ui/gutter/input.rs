@@ -31,7 +31,7 @@ pub(super) fn listen(
             let row = visible.iter().find(|r| r.y <= event.position.y && r.bottom > event.position.y);
             if event.button == MouseButton::Right && x >= width.numbers && x < symbol {
                 pad.switch_view(right, w, cx);
-                pad.workspace.right_down = false;
+                pad.workspace.right_down = None;
                 pad.status_menu("Bookmark", event.position, cx);
             } else if event.button == MouseButton::Left {
                 pad.switch_view(right, w, cx);

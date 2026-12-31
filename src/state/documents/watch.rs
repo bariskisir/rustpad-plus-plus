@@ -136,11 +136,12 @@ impl Pad {
         self.checking_disk = true;
         let source = path.clone();
         let defaults = self.settings.open_format();
+        let detect = self.settings.enabled("CHECK_DETECTENCODING");
         let opening = self.settings.large_file_opening();
         self.work(
             w,
             cx,
-            move || Ok(files::load(source, &defaults, opening)),
+            move || Ok(files::load(source, &defaults, opening, detect)),
             move |pad, result, w, cx| {
                 pad.checking_disk = false;
                 let Some(index) = pad.docs.iter().position(|d| {

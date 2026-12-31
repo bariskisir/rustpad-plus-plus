@@ -48,9 +48,10 @@ fn all_encoding_commands_resolve() {
 }
 #[test]
 fn editing_preserves_line_boundaries() {
-    let language = catalog::Language::default();
-    let edit = |id, s| lines::transform(id, s, &language, 4).unwrap();
-    assert_eq!(edit("SORTLINES_INTEGER_ASCENDING", "12\n2\n"), "2\n12\n");
+    let mut lines = ["12", "2"];
+    crate::editor::sorting::sort("SORTLINES_INTEGER_ASCENDING", &mut lines, 0..0, 4).unwrap();
+    assert_eq!(lines, ["2", "12"]);
+    let edit = |id, s| crate::editor::cleanup::Action::parse(id).unwrap().apply(s, true, true, 4).unwrap().value;
     assert_eq!(edit("REMOVE_ANY_DUP_LINES", "a\nb\na\n"), "a\nb\n");
     assert_eq!(edit("TRIM_BOTH", "  a  \nb "), "a\nb");
     assert_eq!(lines::case("UPPERCASE", "straße"), "STRASSE");

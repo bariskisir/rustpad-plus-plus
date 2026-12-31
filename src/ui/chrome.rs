@@ -11,7 +11,7 @@ impl Pad {
             id if id.starts_with("tab:") => id[4..].parse::<usize>() == Ok(self.active),
             "DOCLIST_EXTENSION" | "DOCLIST_PATH" | "DOCLIST_GROUP" | "OUTLINE_DEFAULT" | "FINDER_WRAP"
             | "FINDER_PURGE" => self.settings.enabled(id),
-            "VIEW_WRAP" => self.settings.wrap,
+            "VIEW_WRAP" => self.doc().wrap,
             "VIEW_INDENT_GUIDE" => self.settings.indent,
             "VIEW_MONITORING" => self.doc().monitoring,
             "VIEW_ALL_CHARACTERS" => self.settings.all_symbols(),
@@ -79,7 +79,7 @@ impl Pad {
             | "EDIT_TOGGLESYSTEMREADONLY" => doc.path.is_some(),
             "EDIT_CUT" | "EDIT_COPY" => !self.input().read(cx).selected_range().is_empty(),
             "EDIT_COLUMNMODE" => !doc.locked(),
-            "EDIT_PASTE" => !doc.locked(),
+            "EDIT_PASTE" | "EDIT_PASTE_AS_HTML" | "EDIT_PASTE_AS_RTF" => !doc.locked(),
             "VIEW_SYNSCROLLV" | "VIEW_SYNSCROLLH" | "VIEW_SWITCHTO_OTHER_VIEW" => self.workspace.second.is_some(),
             "MACRO_RUNMULTIMACRODLG" => {
                 !self.recording && (!self.recorded.is_empty() || !self.settings.macros.is_empty())
@@ -161,8 +161,8 @@ impl Pad {
         let cursor = state.cursor();
         let (row, column) = self.caret_coordinates(cx);
         let range = state.selected_range();
-        let detail = if !doc.selection_summary.is_empty() && doc.selections.first() == Some(&range) {
-            doc.selection_summary.clone()
+        let detail = if !self.selection().summary.is_empty() && self.selection().ranges.first() == Some(&range) {
+            self.selection().summary.clone()
         } else if range.is_empty() {
             format!("Pos: {}", grouped(cursor + row * extra + 1))
         } else {

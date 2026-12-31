@@ -117,7 +117,10 @@ impl Pad {
                 state.set_scroll_offset(offset, cx);
             });
         }
-        self.current().forget_selections();
+        self.current().selection.clear();
+        if let Some(mirror) = self.current().mirror.as_mut() {
+            mirror.selection.clear();
+        }
         self.current().changes.clear();
         self.set_bookmarks(bookmarks, &text, cx);
         for (index, ranges) in marks.into_iter().enumerate() {

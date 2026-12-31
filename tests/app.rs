@@ -30,7 +30,9 @@ fn editing_and_cancellation(cx: &mut TestAppContext) {
         app.dispatch("SEARCH_TOGGLE_BOOKMARK", w, cx);
         assert_eq!(app.doc().bookmarks.get_ranges(cx).len(), 1);
         app.dispatch("VIEW_WRAP", w, cx);
-        assert!(app.settings.wrap);
+        assert!(app.checked("VIEW_WRAP"));
+        assert!(!app.settings.wrap);
+        assert!(!app.docs[1].wrap);
         assert!(!app.enabled("VIEW_SWITCHTO_OTHER_VIEW", cx));
     });
     cx.run_until_parked();

@@ -1,7 +1,8 @@
 use super::Settings;
 use std::{collections::HashMap, sync::OnceLock};
 
-pub const NAMES: [&str; 8] = ["English", "Deutsch", "Español", "Français", "日本語", "Türkçe", "简体中文", "Українська"];
+pub const NAMES: [&str; 8] =
+    ["English", "Deutsch", "Español", "Français", "日本語", "Türkçe", "简体中文", "Українська"];
 const CODES: [&str; NAMES.len()] = ["en", "de", "es", "fr", "ja", "tr", "zh-CN", "uk"];
 pub(crate) const SOURCES: [&str; NAMES.len()] = [
     include_str!("../../locales/en.json"),

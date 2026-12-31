@@ -57,3 +57,52 @@ fn fold_modifiers_apply_to_nested_ranges(cx: &mut TestAppContext) {
         assert!(input.read(cx).display_map().folded_ranges().is_empty());
     });
 }
+
+#[gpui_kit::test]
+fn keep_selection_on_right_click_applies_only_to_text(cx: &mut TestAppContext) {
+    catalog::init().unwrap();
+    cx.update(gpui_kit::init);
+    let (pad, cx) =
+        cx.add_window_view(|w, cx| Pad::new(Settings { updates: false, ..Default::default() }, vec![], w, cx));
+    let option = "CHECK_RIGHTCLICKKEEPSSELECTION";
+    pad.update_in(cx, |pad, w, cx| {
+        assert!(pad.option_active(option));
+        assert!(!pad.option_checked(option));
+        pad.add(None, "abc\ndefghij".into(), pad.settings.new_format(), None, w, cx);
+        pad.open_form(false, w, cx);
+        pad.toggle_option(option, w, cx);
+        assert!(pad.option_checked(option));
+        pad.cancel(w, cx);
+        assert!(!pad.option_checked(option));
+        pad.toggle_option(option, w, cx);
+        pad.highlight(0..3, cx);
+        pad.focus(w, cx);
+    });
+    cx.run_until_parked();
+    let (text, margin) = pad.update_in(cx, |pad, _, cx| {
+        let input = pad.input();
+        let i = input.read(cx);
+        let at = i.range_to_bounds(&(6..7)).unwrap().center();
+        (at, point(i.input_bounds().left() + i.text_origin_offset().unwrap() - px(19.), at.y))
+    });
+    let mods = Modifiers::default();
+    cx.simulate_mouse_down(margin, MouseButton::Right, mods);
+    cx.simulate_mouse_up(margin, MouseButton::Right, mods);
+    pad.update_in(cx, |pad, _, cx| {
+        assert_eq!(pad.menu.levels[0].0[0].id, "SEARCH_TOGGLE_BOOKMARK");
+        assert_eq!(pad.input().read(cx).selected_range(), 0..3);
+    });
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+    cx.simulate_mouse_down(text, MouseButton::Right, mods);
+    pad.update_in(cx, |pad, _, cx| {
+        assert!(pad.workspace.right_down.is_some());
+        assert_eq!(pad.input().read(cx).selected_range(), 0..3);
+    });
+    cx.simulate_mouse_up(text, MouseButton::Right, mods);
+    cx.run_until_parked();
+    pad.update_in(cx, |pad, _, cx| {
+        assert!(pad.workspace.right_down.is_none());
+        assert_eq!(pad.input().read(cx).selected_range(), 0..3);
+    });
+}

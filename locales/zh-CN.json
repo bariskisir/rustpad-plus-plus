@@ -1015,6 +1015,8 @@
   "Sort Lines Lexicographically Ascending": "升序排列文本行",
   "Sort Lines Lexicographically Descending": "降序排列文本行",
   "Sort functions (A to Z) by default": "默认按字母顺序对函数排序",
+  "Unable to perform numeric sorting due to line {line}.": "第 {line} 行导致无法按数值排序。",
+  "Sorting multiple selections is not supported.": "不支持对多个选区进行排序。",
   "Sort tabs": "排序标签页",
   "Space character(s)": "空格",
   "Space to TAB (All)": "空格转 TAB (全部)",

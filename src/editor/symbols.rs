@@ -159,7 +159,7 @@ impl From<&Settings> for Symbols {
         Self {
             eol: s.enabled("VIEW_EOL"),
             plain: s.enabled("RADIO_PLAINTEXT_CRLF"),
-            wraps: s.wrap && s.enabled("VIEW_WRAP_SYMBOL"),
+            wraps: s.enabled("VIEW_WRAP_SYMBOL"),
             custom_eol: s.enabled("CHECK_WITHCUSTOMCOLOR_CRLF"),
             custom_npc: s.enabled("CHECK_NPC_COLOR"),
             invisible: s.enabled("VIEW_NPC"),

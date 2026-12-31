@@ -192,7 +192,7 @@ impl Pad {
         let tabs = self.tab_width().max(1);
         let mut rectangle = crate::editor::rectangle::Rectangle::between(self.doc().id, text, a, b, tabs);
         let ranges = rectangle.extend(text, "", 0, tabs);
-        self.workspace.rectangle = Some(rectangle);
+        self.selection_mut().rectangle = Some(rectangle);
         self.select_ranges(ranges, cx);
     }
 }

@@ -134,11 +134,11 @@ fn xml_sessions_preserve_both_views_and_crlf_selection_direction(cx: &mut TestAp
     fs::write(root.path().join("other.rs"), "fn main() {}").unwrap();
     let original = r#"<RustpadPlus><Session activeView="1">
     <mainView activeIndex="1">
-    <File filename="shared.txt" startPos="0" endPos="1" lang="Rust" tabColourId="3" tabPinned="yes"><Mark line="1"/></File>
+    <File filename="shared.txt" startPos="0" endPos="1" lang="Rust" wordWrap="yes" tabColourId="3" tabPinned="yes"><Mark line="1"/></File>
     <File filename="other.rs" userReadOnly="yes"/>
     </mainView>
     <subView activeIndex="0">
-    <File filename="shared.txt" startPos="7" endPos="3" lang="Rust" tabColourId="3" tabPinned="yes"><Mark line="1"/></File>
+    <File filename="shared.txt" startPos="7" endPos="3" lang="Rust" wordWrap="yes" tabColourId="3" tabPinned="yes"><Mark line="1"/></File>
     </subView></Session></RustpadPlus>"#;
     fs::write(&file, original).unwrap();
     let flags = Arguments::parse(["-openSession".into(), file.clone().into_os_string()]).unwrap();
@@ -153,6 +153,8 @@ fn xml_sessions_preserve_both_views_and_crlf_selection_direction(cx: &mut TestAp
         assert!(pad.visible_doc(false).unwrap().readonly);
         assert_eq!(pad.doc().language, "RUST");
         assert_eq!(pad.doc().color, 4);
+        assert!(pad.checked("VIEW_WRAP"));
+        assert!(!pad.visible_doc(false).unwrap().wrap);
         assert!(pad.doc().pinned);
         assert_eq!(pad.input().read(cx).selected_range(), 2..6);
         assert_eq!(pad.input().read(cx).cursor(), 2);
@@ -160,6 +162,8 @@ fn xml_sessions_preserve_both_views_and_crlf_selection_direction(cx: &mut TestAp
         pad.session_layout(cx)
     });
     assert_eq!(layout.views[1][0].marks, [1]);
+    assert_eq!(layout.views[1][0].wrap, Some(true));
+    assert_eq!(layout.views[0][1].wrap, Some(false));
     assert_eq!(layout.views[1][0].anchor, 7);
     assert_eq!(layout.views[1][0].cursor, 3);
     assert_eq!(layout.selected, [1, 0]);

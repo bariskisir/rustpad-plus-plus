@@ -181,9 +181,12 @@ impl Pad {
             self.workspace.recent_tabs.retain(|&id| id != mirror.id);
             if d.right != keep_right {
                 let selection = mirror.input.read(cx).selected_range();
+                let reversed = mirror.input.read(cx).is_selection_reversed();
+                d.selection = mirror.selection;
                 let offset = mirror.input.read(cx).scroll_offset();
                 d.input.update(cx, |i, cx| {
-                    i.set_selected_range(selection, cx);
+                    i.set_selected_range_with_direction(selection, reversed, cx);
+                    d.selection.restore(i, cx);
                     i.set_scroll_offset(offset, cx)
                 });
             }

@@ -1015,6 +1015,8 @@
   "Sort Lines Lexicographically Ascending": "Ordenar líneas en sentido ascendente",
   "Sort Lines Lexicographically Descending": "Ordenar líneas en sentido descendente",
   "Sort functions (A to Z) by default": "Ordenar funciones de la A a la Z por defecto",
+  "Unable to perform numeric sorting due to line {line}.": "No se puede realizar la ordenación numérica debido a la línea {line}.",
+  "Sorting multiple selections is not supported.": "No se pueden ordenar varias selecciones.",
   "Sort tabs": "Ordenar pestañas",
   "Space character(s)": "Espacios",
   "Space to TAB (All)": "TAB por espacios (en todo)",

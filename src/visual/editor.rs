@@ -101,7 +101,7 @@ pub(super) fn show(screen: &str, pad: &mut Pad, w: &mut Window, cx: &mut Context
         }
         "symbols-wrap" => {
             pad.dispatch("VIEW_WRAP_SYMBOL", w, cx);
-            if !pad.settings.wrap {
+            if !pad.doc().wrap {
                 pad.dispatch("VIEW_WRAP", w, cx);
             }
             pad.replace(0..0, format!("{}\n", "A long wrapped line. ".repeat(18)), false, w, cx);

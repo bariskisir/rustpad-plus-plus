@@ -1015,6 +1015,8 @@
   "Sort Lines Lexicographically Ascending": "Alfabetik Olarak Sırala (Artan)",
   "Sort Lines Lexicographically Descending": "Alfabetik Olarak Sırala (Azalan)",
   "Sort functions (A to Z) by default": "İşlevleri varsayılan olarak A’dan Z’ye sırala",
+  "Unable to perform numeric sorting due to line {line}.": "{line}. satır nedeniyle sayısal sıralama yapılamıyor.",
+  "Sorting multiple selections is not supported.": "Birden fazla seçimi sıralama desteklenmiyor.",
   "Sort tabs": "Sekmeleri sırala",
   "Space character(s)": "Boşluk karakterleri",
   "Space to TAB (All)": "Sekme Boşluğu (Tümünde)",

@@ -8,7 +8,7 @@ feature-depth = 1
 [advisories]
 ignore = [
 
-    { id = "RUSTSEC-2026-0543", reason = "chrono 0.4.45 is marked unmaintained; pulled in via gpui-pre 0.3.14, rustpad-plus-plus for UTC/local timestamp formatting (no vulnerability); remove when gpui-pre and rustpad-plus-plus migrate to jiff/time (reviewed 2026-12-07)" },
+    { id = "RUSTSEC-2026-0543", reason = "gpui-pre 0.3.14 and Rustpad++ both use chrono 0.4.46 for date and time handling. Remove this exception when both migrate off chrono." },
 ]
 
 [licenses]

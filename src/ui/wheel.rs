@@ -1,5 +1,5 @@
+mod target;
 use super::*;
-use gpui_kit::component::input::EditorState;
 
 fn wheel_distance(event: &ScrollEvent) -> f32 {
     let delta = match event.delta {
@@ -23,44 +23,97 @@ fn wheel_steps(delta: ScrollDelta, distance: f32, remainder: &mut f32) -> usize 
     count
 }
 
-fn right_button(pad: WeakEntity<Pad>, bounds: Bounds<Pixels>, w: &mut Window) {
+fn editor_buttons(pad: WeakEntity<Pad>, bounds: Bounds<Pixels>, right: bool, w: &mut Window) {
     let down = pad.clone();
-    w.on_mouse_event(move |event: &MouseDownEvent, phase, _, cx| {
-        if phase == DispatchPhase::Capture && bounds.contains(&event.position) {
-            let _ = down.update(cx, |pad, _| {
-                pad.workspace.rectangle = None;
-                pad.workspace.right_down =
-                    event.button == MouseButton::Right && pad.dialog.is_empty() && pad.menu.levels.is_empty();
-            });
+    w.on_mouse_event(move |event: &MouseDownEvent, phase, w, cx| {
+        if phase != DispatchPhase::Capture || !bounds.contains(&event.position) {
+            return;
         }
+        let _ = down.update(cx, |pad, cx| {
+            pad.workspace.right_down = None;
+            if event.button == MouseButton::Left && pad.workspace.right_active == right {
+                pad.selection_mut().rectangle = None;
+            }
+            pad.workspace.additional_selection = None;
+            let m = event.modifiers;
+            let additional = event.button == MouseButton::Left
+                && (m.control || m.platform)
+                && !m.shift
+                && !m.alt
+                && pad.settings.enabled("CHECK_MULTISELECTION");
+            if (!additional && event.button != MouseButton::Right)
+                || pad.waiting
+                || !pad.dialog.is_empty()
+                || !pad.menu.levels.is_empty()
+            {
+                return;
+            }
+            let Some(doc) = pad.visible_doc(right) else { return };
+            let input = doc.editor_in(right);
+            let editor = input.read(cx);
+            let area = editor.input_bounds();
+            if !area.contains(&event.position)
+                || event.position.x < area.left() + editor.text_origin_offset().unwrap_or_default()
+            {
+                return;
+            }
+            if additional {
+                pad.begin_additional_selection(right, cx);
+                return;
+            }
+            pad.workspace.right_down = Some((right, input.entity_id()));
+            if pad.settings.enabled("CHECK_RIGHTCLICKKEEPSSELECTION") {
+                pad.switch_view(right, w, cx);
+                pad.focus(w, cx);
+                w.prevent_default();
+                cx.stop_propagation();
+            }
+        });
     });
     w.on_mouse_event(move |event: &MouseUpEvent, phase, w, cx| {
-        if phase == DispatchPhase::Capture && event.button == MouseButton::Right {
-            let _ = pad.update(cx, |pad, cx| {
-                pad.workspace.rectangle = None;
-                pad.workspace.right_down = false;
-                if pad.workspace.wheel_switch {
-                    cx.stop_propagation();
-                    w.prevent_default();
-                    pad.finish_switch(!pad.waiting && pad.dialog.is_empty(), w, cx)
-                }
-            });
+        if phase == DispatchPhase::Capture && event.button == MouseButton::Left {
+            let _ = pad.update(cx, Pad::finish_additional_selection);
         }
+        if phase != DispatchPhase::Capture || event.button != MouseButton::Right {
+            return;
+        }
+        let _ = pad.update(cx, |pad, cx| {
+            if pad.workspace.wheel_switch {
+                pad.workspace.right_down = None;
+                cx.stop_propagation();
+                w.prevent_default();
+                pad.finish_switch(!pad.waiting && pad.dialog.is_empty(), w, cx);
+                return;
+            }
+            let Some((origin, id)) = pad.workspace.right_down else { return };
+            if origin != right {
+                return;
+            }
+            pad.workspace.right_down = None;
+            if pad.settings.enabled("CHECK_RIGHTCLICKKEEPSSELECTION")
+                && bounds.contains(&event.position)
+                && !pad.waiting
+                && pad.dialog.is_empty()
+                && pad.menu.levels.is_empty()
+                && pad.input().entity_id() == id
+            {
+                cx.stop_propagation();
+                w.prevent_default();
+                let menu = editor::context_menu(&pad.settings.context, pad.settings.locale());
+                let position = event.position;
+                w.defer(cx, move |w, cx| menu.show(position, w, cx));
+            }
+        });
     });
 }
 
 impl Pad {
-    pub(super) fn wheel_layer(
-        &self,
-        input: Option<Entity<EditorState>>,
-        right: bool,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement {
+    pub(super) fn wheel_layer(&self, editor: bool, right: bool, cx: &mut Context<Self>) -> impl IntoElement {
         let pad = cx.weak_entity();
         canvas(
             |_, _, _| (),
             move |bounds, (), w, _| {
-                if input.is_some() {
+                if editor {
                     let target = pad.clone();
                     w.on_mouse_event(move |event: &MouseDownEvent, phase, w, cx| {
                         if phase == DispatchPhase::Capture
@@ -90,6 +143,7 @@ impl Pad {
                             {
                                 return;
                             }
+                            let right = pad.wheel_target(right, w, cx);
                             let index = usize::from(right);
                             let change = event.delta * 16.;
                             let residual = &mut pad.pinch[index];
@@ -110,11 +164,11 @@ impl Pad {
                             w.prevent_default();
                         });
                     });
-                    right_button(pad.clone(), bounds, w);
+                    editor_buttons(pad.clone(), bounds, right, w);
                 }
                 w.on_mouse_event(move |event: &ScrollEvent, phase, w, cx| {
                     if phase == DispatchPhase::Capture && bounds.contains(&event.position) {
-                        let _ = pad.update(cx, |pad, cx| pad.wheel(event, input.as_ref(), right, w, cx));
+                        let _ = pad.update(cx, |pad, cx| pad.wheel(event, editor, right, w, cx));
                     }
                 });
             },
@@ -126,7 +180,7 @@ impl Pad {
     pub(super) fn wheel(
         &mut self,
         event: &ScrollEvent,
-        input: Option<&Entity<EditorState>>,
+        editor: bool,
         right: bool,
         w: &mut Window,
         cx: &mut Context<Self>,
@@ -134,15 +188,24 @@ impl Pad {
         let m = event.modifiers;
         let ctrl = m.control || m.platform;
         let distance = wheel_distance(event);
-        if self.waiting || !self.dialog.is_empty() || !self.menu.levels.is_empty() || distance == 0. {
+        if self.waiting || !self.dialog.is_empty() || !self.menu.levels.is_empty() {
             return;
         }
-        let mouse = self.workspace.right_down;
+        let mouse = self.workspace.right_down.is_some();
         if !self.workspace.switching.is_empty() && !mouse {
             return;
         }
+        let hovered = right;
+        let right = if editor { self.wheel_target(hovered, w, cx) } else { hovered };
+        if !mouse && !ctrl && !m.shift && hovered != right {
+            self.redirect_scroll(event, w, cx);
+            return;
+        }
+        if distance == 0. {
+            return;
+        }
         if !mouse && !ctrl && !m.shift {
-            if input.is_some()
+            if editor
                 || self.settings.enabled("CHECK_TAB_MULTILINE")
                 || self.settings.enabled("CHECK_TAB_VERTICAL")
             {
@@ -162,31 +225,18 @@ impl Pad {
         }
         cx.stop_propagation();
         w.prevent_default();
-        if let Some(input) = input
-            && m.shift
-            && !mouse
-        {
-            let amount = match event.delta {
-                ScrollDelta::Lines(_) => {
-                    distance.signum() * 1.8 * (f32::from(self.settings.font_size()) + self.zoom(right) as f32)
-                }
-                ScrollDelta::Pixels(_) => distance,
-            };
-            input.update(cx, |editor, cx| {
-                let mut offset = editor.scroll_offset();
-                offset.x = (offset.x + px(amount)).min(px(0.));
-                editor.set_scroll_offset(offset, cx)
-            });
+        if editor && m.shift && !mouse {
+            self.horizontal_wheel(event, distance, right, w, cx);
             return;
         }
-        let index = if input.is_none() || mouse { 2 } else { usize::from(right) };
+        let index = if !editor || mouse { 2 } else { usize::from(right) };
         for _ in 0..wheel_steps(event.delta, distance, &mut self.wheel_pixels[index]) {
             if mouse && (self.docs.len() > 1 || self.workspace.second.is_some()) {
                 self.workspace.wheel_switch = true;
                 self.cycle_tabs(distance < 0., w, cx);
             } else if mouse {
                 return;
-            } else if input.is_some() {
+            } else if editor {
                 self.change_zoom(if distance > 0. { "VIEW_ZOOMIN" } else { "VIEW_ZOOMOUT" }, right, cx)
             } else {
                 self.switch_view(right, w, cx);

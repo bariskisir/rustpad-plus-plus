@@ -48,6 +48,7 @@ impl Pad {
                     readonly: d.readonly && !d.monitoring,
                     color: d.color,
                     pinned: d.pinned,
+                    wrap: Some(d.wrap),
                     marks: d
                         .bookmarks
                         .get_ranges(cx)
@@ -74,6 +75,10 @@ impl Pad {
         d.readonly |= item.readonly;
         d.pinned = item.pinned;
         d.color = item.color;
+        if let Some(wrap) = item.wrap {
+            let wrap = self.settings.document_wrap(d.input.read(cx).text().len(), Some(wrap));
+            d.set_wrap(wrap, w, cx);
+        }
         if self.workspace.languages.languages.iter().any(|lang| lang.name == item.language) {
             d.language = format!("UDL:{}", item.language);
         } else if let Some(id) = language_id(&item.language) {

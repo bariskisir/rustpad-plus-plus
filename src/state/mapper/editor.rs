@@ -11,7 +11,7 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
     ("SCI_ZOOMIN", "VIEW_ZOOMIN", "Ctrl+Num +"),
     ("SCI_ZOOMOUT", "VIEW_ZOOMOUT", "Ctrl+Num -"),
     ("SCI_SETZOOM", "VIEW_ZOOMRESTORE", "Ctrl+Num /"),
-    ("SCI_SELECTIONDUPLICATE", "EDIT_DUP_LINE", "Ctrl+D"),
+    ("SCI_SELECTIONDUPLICATE", "EDIT_DUP_SELECTION", "Ctrl+D"),
     ("SCI_LINESJOIN", "", ""),
     ("SCI_SCROLLCARET", "", ""),
     ("SCI_EDITTOGGLEOVERTYPE", "EDIT_OVERTYPE", "Insert"),
@@ -91,7 +91,7 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
     ("SCI_LINECUT", "EDIT_LINE_CUT", "Ctrl+L"),
     ("SCI_LINECOPY", "EDIT_LINE_COPY", "Ctrl+Shift+X"),
     ("SCI_LINETRANSPOSE", "EDIT_LINE_TRANSPOSE", "Ctrl+T"),
-    ("SCI_LINEDUPLICATE", "", ""),
+    ("SCI_LINEDUPLICATE", "EDIT_DUP_LINE", ""),
     ("SCI_CANCEL", "", "Escape"),
     ("SCI_SWAPMAINANCHORCARET", "", ""),
     ("SCI_ROTATESELECTION", "", ""),
@@ -111,9 +111,5 @@ pub fn native(cmd: &str) -> bool {
             | "SCI_TAB"
             | "SCI_BACKTAB"
             | "SCI_DELETEBACK"
-            | "SCI_DELWORDLEFT"
-            | "SCI_DELWORDRIGHT"
-            | "SCI_PAGEUP"
-            | "SCI_PAGEDOWN"
     )
 }

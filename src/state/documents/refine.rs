@@ -22,6 +22,7 @@ struct Source {
     document: Option<usize>,
     text: Option<SharedString>,
     rows: BTreeSet<usize>,
+    detect: bool,
 }
 
 impl Source {
@@ -33,6 +34,7 @@ impl Source {
                     self.path.to_path_buf(),
                     &Format::default(),
                     crate::foundation::large_file::Opening::Skip,
+                    self.detect,
                 ) else {
                     return Ok(false);
                 };
@@ -92,6 +94,7 @@ impl Pad {
                         document: doc.map(|d| d.id),
                         text: doc.map(|d| d.input.read(cx).value()),
                         rows: BTreeSet::new(),
+                        detect: self.settings.enabled("CHECK_DETECTENCODING"),
                     });
                     files.len() - 1
                 });

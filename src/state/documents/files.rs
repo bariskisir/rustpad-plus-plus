@@ -8,14 +8,19 @@ use std::{fs, path::Path};
 
 type Loaded = (PathBuf, String, Format, Option<SystemTime>, bool);
 
-pub(super) fn load(path: PathBuf, defaults: &Format, opening: Opening) -> anyhow::Result<Option<Loaded>> {
+pub(super) fn load(
+    path: PathBuf,
+    defaults: &Format,
+    opening: Opening,
+    detect: bool,
+) -> anyhow::Result<Option<Loaded>> {
     let path = path.canonicalize().with_context(|| path.display().to_string())?;
     let metadata = path.metadata()?;
     if !opening.approve(&path, metadata.len()) {
         return Ok(None);
     }
     let modified = metadata.modified().ok();
-    let (text, mut format) = encoding::decode(&fs::read(&path)?, None)?;
+    let (text, mut format) = encoding::read(&fs::read(&path)?, detect)?;
     if !text.contains('\n') {
         format.eol = defaults.eol;
     }
@@ -49,6 +54,7 @@ impl Pad {
             return;
         }
         let defaults = self.settings.open_format();
+        let detect = self.settings.enabled("CHECK_DETECTENCODING");
         let opening = self.settings.large_file_opening();
         let expand = !options.workspace && self.settings.enabled("OPENSAVEDIR_CHECK_DROPFOLDEROPENFILES");
         self.work(
@@ -65,13 +71,13 @@ impl Pad {
                         for entry in fs::read_dir(path)? {
                             let entry = entry?;
                             if entry.file_type()?.is_file() {
-                                files.push(load(entry.path(), &defaults, opening))
+                                files.push(load(entry.path(), &defaults, opening, detect))
                             }
                         }
                     } else if path.is_dir() {
                         dirs.push(path)
                     } else {
-                        files.push(load(path, &defaults, opening))
+                        files.push(load(path, &defaults, opening, detect))
                     }
                 }
                 Ok((files, dirs))

@@ -17,6 +17,7 @@ impl Pad {
         &self,
         language: &str,
         saved: SharedString,
+        wrap: bool,
         w: &mut Window,
         cx: &mut Context<Self>,
     ) -> Entity<EditorState> {
@@ -32,7 +33,8 @@ impl Pad {
                 .smart_indent(!s.enabled("RADIO_AUTOINDENT_NONE") && !s.enabled("RADIO_AUTOINDENT_BASIC"))
                 .auto_close(false)
                 .scroll_beyond_last_line(s.enabled("CHECK_SCROLLBEYONDLASTLINE").then_some(20))
-                .soft_wrap(s.wrap && !(large && s.enabled("CHECK_PERFORMANCE_DEACTIVATEWORDWRAP")))
+                .soft_wrap(wrap)
+                .wrapping_indent(s.wrap_indent())
                 .gutter_decorations_width(px(0.))
                 .tab_size(s.tab_size(language))
                 .searchable(false)
@@ -46,17 +48,27 @@ impl Pad {
         w: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        cx.subscribe_in(
+            input,
+            w,
+            move |pad, editor, event: &gpui_kit::component::input::InputEditsEvent, w, cx| {
+                pad.track_edits(id, editor, event, w, cx);
+            },
+        )
+        .detach();
         cx.subscribe_in(input, w, move |this, editor, event: &InputEvent, w, cx| {
             if let Some(idx) = this.docs.iter().position(|d| d.id == id) {
                 if matches!(event, InputEvent::Change) {
-                    this.mirror_change(id, editor, w, cx);
+                    this.mirror_change(id, editor, None, w, cx);
                     this.update_draft_name(idx, cx);
                     this.smart.revision += 1;
                     this.recovery.changed = true;
                     let doc = &mut this.docs[idx];
                     let state = editor.read(cx);
-                    if doc.selection_snapshot.as_ref().is_some_and(|snapshot| snapshot != state.text()) {
-                        doc.forget_selections();
+                    if let Some(selection) = doc.selection_for_mut(editor)
+                        && selection.snapshot.as_ref().is_some_and(|snapshot| snapshot != state.text())
+                    {
+                        selection.clear();
                     }
                     doc.dirty = state.value() != doc.saved;
                     if this.active == idx && this.input() == *editor {
@@ -76,9 +88,11 @@ impl Pad {
         .detach();
         cx.observe(input, move |pad, editor, cx| {
             if let Some(doc) = pad.docs.iter_mut().find(|d| d.id == id)
-                && doc.selections.first().is_some_and(|r| *r != editor.read(cx).selected_range())
+                && let Some(selection) = doc.selection_for_mut(&editor)
+                && selection.snapshot.as_ref() == Some(editor.read(cx).text())
+                && selection.ranges.first().is_some_and(|r| *r != editor.read(cx).selected_range())
             {
-                doc.forget_selections();
+                selection.clear();
             }
             cx.notify()
         })
@@ -87,12 +101,15 @@ impl Pad {
     pub(super) fn create_mirror(&mut self, idx: usize, w: &mut Window, cx: &mut Context<Self>) {
         let d = &self.docs[idx];
         let source = d.input.read(cx);
-        let selection = source.selected_range();
+        let active = source.selected_range();
+        let reversed = source.is_selection_reversed();
+        let selection = d.selection.clone();
         let offset = source.scroll_offset();
-        let input = self.make_editor(&d.language, source.value(), w, cx);
+        let input = self.make_editor(&d.language, source.value(), d.wrap, w, cx);
         self.attach_editor(d.id, &input, w, cx);
         let (smart, decorations, incremental, marks, bookmarks) = input.update(cx, |i, cx| {
-            i.set_selected_range(selection, cx);
+            i.set_selected_range_with_direction(active, reversed, cx);
+            selection.restore(i, cx);
             i.set_scroll_offset(offset, cx);
             (
                 i.create_decorations_collection(vec![], cx),
@@ -104,7 +121,7 @@ impl Pad {
         });
         self.serial += 1;
         self.docs[idx].mirror =
-            Some(Mirror { id: self.serial, input, smart, decorations, incremental, marks, bookmarks });
+            Some(Mirror { id: self.serial, selection, input, smart, decorations, incremental, marks, bookmarks });
         for (index, collection) in self.docs[idx].marks.iter().enumerate() {
             self.mark(index, collection.get_ranges(cx), cx);
         }
@@ -118,10 +135,11 @@ impl Pad {
             .collect();
         self.set_bookmarks(rows, &value, cx);
     }
-    pub fn mirror_change(
+    pub(in crate::state) fn mirror_change(
         &mut self,
         id: usize,
         source: &Entity<EditorState>,
+        edits: Option<&edits::EditMap>,
         w: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -130,12 +148,14 @@ impl Pad {
         if source != mirror && source != &document.input {
             return;
         }
-        let target = if source == mirror { &document.input } else { mirror };
+        let target = if source == mirror { &document.input } else { mirror }.clone();
         let value = source.read(cx).value();
         let old = target.read(cx).value();
         if value != old {
             self.recovery.changed = true;
             document.dirty = document.saved != value;
+            let extra = document.format.eol.len().saturating_sub(1);
+            let Some(set) = document.selection_for_mut(&target) else { return };
             target.update(cx, |input, cx| {
                 let prefix = old.bytes().zip(value.bytes()).take_while(|(a, b)| a == b).count();
                 let start = old.floor_char_boundary(prefix);
@@ -147,7 +167,11 @@ impl Pad {
                     .count();
                 let end = old.ceil_char_boundary(old.len() - suffix);
                 let next = value.len() - (old.len() - end);
+                let exact = edits.filter(|map| map.matches(&old, &value));
                 let shift = |pos: usize| {
+                    if let Some(map) = exact {
+                        return map.shift(pos);
+                    }
                     if pos <= start {
                         pos
                     } else if pos >= end {
@@ -166,6 +190,7 @@ impl Pad {
                     reversed,
                     cx,
                 );
+                set.shift(input, shift, extra, cx);
                 input.set_scroll_offset(offset, cx)
             })
         }

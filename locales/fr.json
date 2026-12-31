@@ -1015,6 +1015,8 @@
   "Sort Lines Lexicographically Ascending": "Trier les lignes dans l’ordre lexicographique croissant",
   "Sort Lines Lexicographically Descending": "Trier les lignes dans l’ordre lexicographique décroissant",
   "Sort functions (A to Z) by default": "Trier les fonctions de A à Z par défaut",
+  "Unable to perform numeric sorting due to line {line}.": "Le tri numérique est impossible à cause de la ligne {line}.",
+  "Sorting multiple selections is not supported.": "Le tri de plusieurs sélections n’est pas pris en charge.",
   "Sort tabs": "Trier les onglets",
   "Space character(s)": "Espaces",
   "Space to TAB (All)": "Transformer tous les espaces en tabulations",

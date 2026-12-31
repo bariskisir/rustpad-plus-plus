@@ -62,7 +62,7 @@ impl Arguments {
         }
         let path = self.paths.last().context("A file is required for export or printing")?.canonicalize()?;
         let name = path.file_name().context("Missing file name")?.to_string_lossy().into_owned();
-        let (text, _) = encoding::decode(&fs::read(&path)?, None)?;
+        let (text, _) = encoding::read(&fs::read(&path)?, settings.enabled("CHECK_DETECTENCODING"))?;
         if self.export {
             let lang = self.docs.language.clone().unwrap_or_else(|| {
                 let library = Library::load(&settings.resource_dir(&platform::config()));

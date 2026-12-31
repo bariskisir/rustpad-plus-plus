@@ -1,4 +1,7 @@
+use super::search::Cancellation;
+use super::sql::{self, Kind};
 use crate::foundation::{Settings, catalog, lexer};
+use gpui_kit::component::input::Rope;
 use std::{collections::HashMap, ops::Range};
 
 #[derive(Clone, PartialEq)]
@@ -13,15 +16,18 @@ pub struct Group {
 #[derive(Clone, PartialEq)]
 pub struct Keywords {
     language: String,
+    sql_escapes: Option<bool>,
     pub groups: Vec<Group>,
 }
 
 impl Keywords {
     pub fn new(settings: &Settings, language: &str) -> Option<Self> {
         let name = catalog::language(language).name.to_lowercase();
+        let sql = name == "sql";
         let prefix = settings.lexer_key(&name, "");
         let colors = format!("{name}.words.");
-        if !settings.values.range(prefix.clone()..).next().is_some_and(|(key, _)| key.starts_with(&prefix))
+        if !sql
+            && !settings.values.range(prefix.clone()..).next().is_some_and(|(key, _)| key.starts_with(&prefix))
             && !settings.colors.range(colors.clone()..).next().is_some_and(|(key, _)| key.starts_with(&colors))
         {
             return None;
@@ -35,7 +41,7 @@ impl Keywords {
             let background = settings.colors.get(&format!("{key}.background")).copied();
             let font = settings.lexer_value(&name, &format!("font.{}", row.1)).parse().ok();
             let custom = color.is_some() || background.is_some() || font.is_some();
-            if words.is_empty() && !custom {
+            if !sql && words.is_empty() && !custom {
                 continue;
             }
             groups.push(Group {
@@ -44,24 +50,62 @@ impl Keywords {
                     .or_else(|| settings.syntax_color(&name, row.slot())),
                 background,
                 font: font.unwrap_or(row.2),
-                words: words.to_owned(),
-                defaults: if custom { lexer.keywords(&row.1) } else { "" },
+                words: if sql { words.to_ascii_lowercase() } else { words.to_owned() },
+                defaults: if sql || custom { lexer.keywords(&row.1) } else { "" },
             });
         }
-        (!groups.is_empty()).then(|| Self { language: language.into(), groups })
+        let sql_escapes = sql.then(|| {
+            for kind in Kind::kinds() {
+                let slot = kind.slot();
+                groups.push(Group {
+                    color: settings.syntax_color("sql", slot),
+                    background: settings.colors.get(&format!("sql.{slot}.background")).copied(),
+                    font: u8::from(kind == Kind::Operator),
+                    words: String::new(),
+                    defaults: "",
+                });
+            }
+            settings.enabled("CHECK_BACKSLASHISESCAPECHARACTERFORSQL")
+        });
+        (!groups.is_empty()).then(|| Self { language: language.into(), groups, sql_escapes })
     }
 
-    pub fn ranges(&self, text: &str) -> Vec<(Range<usize>, usize)> {
+    pub fn ranges(&self, text: &Rope, region: Range<usize>, stop: &Cancellation) -> Vec<(Range<usize>, usize)> {
         let mut words = HashMap::new();
         for (i, group) in self.groups.iter().enumerate() {
             for word in group.defaults.split_whitespace().chain(group.words.split_whitespace()) {
-                words.insert(word, i);
+                if self.sql_escapes.is_some() {
+                    words.entry(word).or_insert(i);
+                } else {
+                    words.insert(word, i);
+                }
             }
         }
-        let lang = catalog::language(&self.language);
         let mut ranges = Vec::new();
+        if let Some(escapes) = self.sql_escapes {
+            let offset = self.groups.len() - Kind::COUNT;
+            let mut key = String::new();
+            sql::scan(text, region, escapes, stop, |range, kind| {
+                let mut group = offset + kind as usize;
+                if kind == Kind::Word {
+                    key.clear();
+                    key.extend(text.slice(range.clone()).chars());
+                    key.make_ascii_lowercase();
+                    if let Some(&index) = words.get(key.as_str()) {
+                        group = index;
+                    }
+                }
+                ranges.push((range, group));
+            });
+            return ranges;
+        }
+        let text = text.to_string();
+        let lang = catalog::language(&self.language);
         let mut pos = 0;
         while let Some(ch) = text[pos..].chars().next() {
+            if stop.cancelled() {
+                return vec![];
+            }
             let rest = &text[pos..];
             if !lang.comment_line.is_empty() && rest.starts_with(&lang.comment_line) {
                 pos += rest.find('\n').unwrap_or(rest.len());

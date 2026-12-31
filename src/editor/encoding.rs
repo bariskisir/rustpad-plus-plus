@@ -1,3 +1,4 @@
+mod detection;
 use anyhow::{Context, Result, ensure};
 use std::{collections::HashMap, sync::OnceLock};
 
@@ -35,44 +36,49 @@ fn codec(id: &str) -> Result<&'static encoding_rs::Encoding> {
     encoding_rs::Encoding::for_label(label.as_bytes()).with_context(|| format!("Unsupported encoding {id}"))
 }
 
-pub fn decode(bytes: &[u8], forced: Option<&str>) -> Result<(String, Format)> {
-    let id = forced.unwrap_or_else(|| {
-        if bytes.starts_with(&[0xef, 0xbb, 0xbf]) {
-            "UTF_8"
-        } else if bytes.starts_with(&[0xff, 0xfe]) {
-            "UTF_16LE"
-        } else if bytes.starts_with(&[0xfe, 0xff]) {
-            "UTF_16BE"
-        } else if std::str::from_utf8(bytes).is_ok() {
-            "AS_UTF_8"
-        } else {
-            "ANSI"
+pub fn read(bytes: &[u8], detect: bool) -> Result<(String, Format)> {
+    let id = detection::identify(bytes, detect);
+    match decode_as(bytes, id) {
+        Err(_) if id == "UTF_16LE_NOBOM" => decode_as(bytes, "AS_UTF_8").or_else(|_| decode_as(bytes, "ANSI")),
+        Err(_) if !matches!(id, "UTF_8" | "UTF_16LE" | "UTF_16BE" | "AS_UTF_8" | "ANSI") => {
+            decode_as(bytes, "ANSI")
         }
-    });
+        result => result,
+    }
+}
+
+pub fn decode(bytes: &[u8], forced: Option<&str>) -> Result<(String, Format)> {
+    match forced {
+        Some(id) => decode_as(bytes, id),
+        None => read(bytes, true),
+    }
+}
+
+fn decode_as(bytes: &[u8], id: &str) -> Result<(String, Format)> {
     let text = match id {
         "UTF_8" | "AS_UTF_8" => {
             std::str::from_utf8(bytes.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(bytes))?.to_owned()
         }
-        "UTF_16LE" | "UTF_16BE" => {
-            let le = id == "UTF_16LE";
+        "UTF_16LE" | "UTF_16BE" | "UTF_16LE_NOBOM" => {
+            let le = id != "UTF_16BE";
             let bom = if le { [0xff, 0xfe] } else { [0xfe, 0xff] };
-            let bytes = bytes.strip_prefix(&bom).unwrap_or(bytes);
+            let bytes = if id == "UTF_16LE_NOBOM" { bytes } else { bytes.strip_prefix(&bom).unwrap_or(bytes) };
             ensure!(bytes.len().is_multiple_of(2), "Truncated UTF-16");
             let units = bytes
                 .as_chunks::<2>()
                 .0
                 .iter()
-                .map(|v| if le { u16::from_le_bytes([v[0], v[1]]) } else { u16::from_be_bytes([v[0], v[1]]) })
-                .collect::<Vec<_>>();
-            String::from_utf16(&units)?
+                .map(|&unit| if le { u16::from_le_bytes(unit) } else { u16::from_be_bytes(unit) });
+            char::decode_utf16(units).collect::<Result<String, _>>()?
         }
         _ if let Some(page) = table(id) => {
-            let mut text = String::new();
+            let page: Vec<_> = page.chars().collect();
+            let mut text = String::with_capacity(bytes.len());
             for &b in bytes {
                 let c = if b < 128 {
                     b as char
                 } else {
-                    page.chars().nth((b - 128) as usize).context("Missing code point")?
+                    *page.get((b - 128) as usize).context("Missing code point")?
                 };
                 ensure!(c != '�', "Invalid byte for {id}");
                 text.push(c);
@@ -90,7 +96,22 @@ pub fn decode(bytes: &[u8], forced: Option<&str>) -> Result<(String, Format)> {
         Some(_) => "\n",
         None => "\r\n",
     };
-    Ok((text.replace("\r\n", "\n").replace('\r', "\n"), Format { encoding: id.into(), eol }))
+    let text = if text.contains('\r') {
+        let mut bytes = text.into_bytes();
+        let mut carriage = false;
+        bytes.retain_mut(|byte| {
+            let keep = !carriage || *byte != b'\n';
+            carriage = *byte == b'\r';
+            if carriage {
+                *byte = b'\n';
+            }
+            keep
+        });
+        String::from_utf8(bytes)?
+    } else {
+        text
+    };
+    Ok((text, Format { encoding: id.into(), eol }))
 }
 
 impl Format {
@@ -100,9 +121,11 @@ impl Format {
         Ok(match id {
             "AS_UTF_8" => text.into_bytes(),
             "UTF_8" => [b"\xef\xbb\xbf", text.as_bytes()].concat(),
-            "UTF_16BE" | "UTF_16LE" => std::iter::once(0xfeff)
+            "UTF_16BE" | "UTF_16LE" | "UTF_16LE_NOBOM" => (id != "UTF_16LE_NOBOM")
+                .then_some(0xfeff)
+                .into_iter()
                 .chain(text.encode_utf16())
-                .flat_map(|v| if id == "UTF_16LE" { v.to_le_bytes() } else { v.to_be_bytes() })
+                .flat_map(|v| if id != "UTF_16BE" { v.to_le_bytes() } else { v.to_be_bytes() })
                 .collect(),
             _ if let Some(page) = table(id) => {
                 let mut bytes = Vec::new();
@@ -133,6 +156,7 @@ impl Format {
             "UTF_8" => "UTF-8-BOM".into(),
             "UTF_16BE" => "UTF-16 BE BOM".into(),
             "UTF_16LE" => "UTF-16 LE BOM".into(),
+            "UTF_16LE_NOBOM" => "UTF-16 LE".into(),
             other => other.replace('_', "-"),
         }
     }

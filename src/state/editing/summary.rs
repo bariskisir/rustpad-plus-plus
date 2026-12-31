@@ -101,8 +101,12 @@ impl Pad {
             text: editor.text().clone(),
             path: doc.path.clone(),
             format: doc.format.clone(),
-            selections: if doc.selections.first() == Some(&range) { doc.selections.clone() } else { vec![range] },
-            rectangle: self.workspace.rectangle.as_ref().is_some_and(|r| r.document == doc.id),
+            selections: if self.selection().ranges.first() == Some(&range) {
+                self.selection().ranges.clone()
+            } else {
+                vec![range]
+            },
+            rectangle: self.selection().rectangle.as_ref().is_some_and(|r| r.document == doc.id),
             locale: self.settings.locale(),
         };
         let revision = self.smart.revision;

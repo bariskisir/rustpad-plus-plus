@@ -14,6 +14,7 @@ struct Request {
     revision: u64,
     caret: usize,
     language: String,
+    sql_escapes: bool,
     brace: Option<Brace>,
     markup: Option<Markup>,
 }
@@ -96,6 +97,7 @@ impl Pad {
             revision: self.smart.revision,
             caret,
             language: lang.to_owned(),
+            sql_escapes: lang == "SQL" && s.enabled("CHECK_BACKSLASHISESCAPECHARACTERFORSQL"),
             brace,
             markup,
         })
@@ -142,7 +144,8 @@ impl Pad {
             w,
             cx,
             move || {
-                let opposite = scan.brace.and_then(|b| b.opposite(&text, &scan.language, &worker));
+                let opposite =
+                    scan.brace.and_then(|b| b.opposite(&text, &scan.language, scan.sql_escapes, &worker));
                 let tags = scan.markup.and_then(|m| m.find(&text, scan.caret, &worker));
                 Ok((opposite, tags))
             },

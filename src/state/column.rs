@@ -53,24 +53,18 @@ impl Pad {
                 input.add_selection(range.clone(), cx);
             }
         });
-        let text = self.doc().input.read(cx).text();
-        let rectangle = self.workspace.rectangle.as_ref().is_some_and(|r| r.document == self.doc().id);
-        let summary = super::editing::multiple::summary(
-            text,
-            &ranges,
-            rectangle,
-            self.doc().format.eol.len().saturating_sub(1),
-        );
-        self.current().selection_snapshot = Some(text.clone());
-        self.current().selection_summary = summary;
-        self.current().selections = ranges;
+        let input = self.input();
+        let text = input.read(cx).text();
+        let extra = self.doc().format.eol.len().saturating_sub(1);
+        let selection = self.selection_mut();
+        selection.replace_ranges(ranges);
+        selection.refresh(text, extra);
     }
 
     pub fn collapse_selections(&mut self, cx: &mut Context<Self>) {
-        if !self.doc().selections.is_empty() {
+        if !self.selection().ranges.is_empty() {
             let selection = self.input().read(cx).selected_range();
-            self.current().forget_selections();
-            self.workspace.rectangle = None;
+            self.selection_mut().clear();
             self.highlight(selection, cx);
         }
     }
@@ -206,9 +200,9 @@ impl Pad {
         let input = doc.editor_in(self.workspace.right_active).read(cx);
         let cursor = input.cursor();
         let selection = input.selected_range();
-        let ranges = doc.selections.clone();
+        let ranges = self.selection().ranges.clone();
         let multiple =
-            ranges.first() == Some(&selection) && (ranges.len() > 1 || self.workspace.rectangle.is_some());
+            ranges.first() == Some(&selection) && (ranges.len() > 1 || self.selection().rectangle.is_some());
         let text = input.text().clone();
         let tabs = self.tab_width().max(1);
         self.work(
@@ -242,8 +236,7 @@ impl Pad {
                 };
                 pad.dialog.clear();
                 pad.message.clear();
-                pad.workspace.rectangle = None;
-                pad.current().forget_selections();
+                pad.selection_mut().clear();
                 pad.replace(edit.range, edit.value, false, w, cx);
                 if edit.selected.is_empty() {
                     pad.highlight(cursor..cursor, cx);

@@ -193,6 +193,8 @@ impl Settings {
         self.options.get(id).copied().unwrap_or(matches!(
             id,
             "CHECK_NPC_NOINPUTC0"
+                | "CHECK_DETECTENCODING"
+                | "CHECK_BACKSLASHISESCAPECHARACTERFORSQL"
                 | "VIEW_NPC_CCUNIEOL"
                 | "CHECK_ENABLTAGSMATCHHILITE"
                 | "CHECK_ENABLTAGATTRHILITE"
@@ -221,6 +223,8 @@ impl Settings {
                 | "CHECK_LINECUTCOPYWITHOUTSELECTION"
                 | "CHECK_SCROLLBEYONDLASTLINE"
                 | "CHECK_BOOKMARKMARGE"
+                | "CHECK_MULTISELECTION"
+                | "CHECK_COLUMN2MULTIEDITING"
                 | "CHECK_FILL_FIND_FIELD_WITH_SELECTED"
                 | "CHECK_FILL_DIR_FIELD_FROM_ACTIVE_DOC"
                 | "CHECK_LANGMENUCOMPACT"

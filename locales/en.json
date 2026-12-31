@@ -1015,6 +1015,8 @@
   "Sort Lines Lexicographically Ascending": "Sort Lines Lexicographically Ascending",
   "Sort Lines Lexicographically Descending": "Sort Lines Lexicographically Descending",
   "Sort functions (A to Z) by default": "Sort functions (A to Z) by default",
+  "Unable to perform numeric sorting due to line {line}.": "Unable to perform numeric sorting due to line {line}.",
+  "Sorting multiple selections is not supported.": "Sorting multiple selections is not supported.",
   "Sort tabs": "Sort tabs",
   "Space character(s)": "Space character(s)",
   "Space to TAB (All)": "Space to TAB (All)",

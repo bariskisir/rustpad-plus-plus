@@ -2,7 +2,7 @@ use super::*;
 use crate::foundation::appearance::PRESETS;
 use gpui_kit::component::input::{EditorState, RopeExt};
 
-fn cell_width(family: &str, size: f32, w: &Window) -> Pixels {
+pub(super) fn cell_width(family: &str, size: f32, w: &Window) -> Pixels {
     let system = w.text_system();
     let id = system.resolve_font(&font(family.to_owned()));
     system.advance(id, px(size), ' ').map_or(px(size * 0.6), |s| s.width).max(px(1.))

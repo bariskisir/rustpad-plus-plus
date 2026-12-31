@@ -1,6 +1,7 @@
 pub mod appearance;
 pub mod associations;
 pub mod catalog;
+pub mod clipboard;
 pub mod cloud;
 pub mod history;
 pub mod large_file;

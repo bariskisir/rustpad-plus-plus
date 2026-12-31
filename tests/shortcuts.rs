@@ -182,7 +182,7 @@ fn right_wheel_switches_without_opening_menu(cx: &mut TestAppContext) {
     });
     pad.update_in(cx, |pad, _, _| {
         assert_eq!(pad.active, 1);
-        assert!(!pad.workspace.right_down);
+        assert!(pad.workspace.right_down.is_none());
         assert!(pad.workspace.switching.is_empty());
     });
 }
@@ -222,7 +222,7 @@ fn rectangular_keyboard_edit(cx: &mut TestAppContext) {
     pad.update_in(cx, |pad, _, cx| {
         let input = pad.input();
         let input = input.read(cx);
-        assert!(pad.workspace.rectangle.is_some());
+        assert!(pad.selection().rectangle.is_some());
         assert_eq!(input.selected_range(), 1..3);
     });
     cx.simulate_keystrokes("k");

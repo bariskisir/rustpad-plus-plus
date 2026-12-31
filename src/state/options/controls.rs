@@ -3,6 +3,7 @@ use crate::assets::fluent::{COLORS, MODES};
 
 const GROUPS: &[&[&str]] = &[
     COLORS,
+    &["RADIO_LWALIGN", "RADIO_LWDEF"],
     MODES,
     &["RADIO_ROUNDCORNER_CRLF", "RADIO_PLAINTEXT_CRLF"],
     &["RADIO_NPC_ABBREVIATION", "RADIO_NPC_CODEPOINT"],
@@ -67,11 +68,7 @@ impl Pad {
             "CHECK_DEFAULTTABVALUE" => self.chosen_indent().inherited,
             "CHECK_BACKSPACEUNINDENT" => self.chosen_indent().unindent,
             "CHECK_WORDWRAPBYDEFAULT" => s.wrap,
-            "RADIO_LWALIGN"
-            | "CHECK_MULTISELECTION"
-            | "CHECK_COLUMN2MULTIEDITING"
-            | "CHECK_BACKSLASHISESCAPECHARACTERFORSQL"
-            | "CHECK_DETECTENCODING" => true,
+            "CHECK_COLUMN2MULTIEDITING" => s.enabled("CHECK_MULTISELECTION") && s.enabled(id),
             _ if group(id).is_some_and(|g| g[0] == id) => {
                 !group(id).is_some_and(|g| g[1..].iter().any(|v| s.enabled(v)))
             }
@@ -83,7 +80,8 @@ impl Pad {
         match id {
             "CHECK_OPENANSIASUTF8" => self.option_checked("RADIO_UTF8_NO_BOM"),
             "RADIO_DYNAMIC" | "RADIO_CONSTANT" => s.numbers,
-            "CHECK_BOOKMARKMARGE" => true,
+            "CHECK_BOOKMARKMARGE" | "CHECK_MULTISELECTION" => true,
+            "CHECK_COLUMN2MULTIEDITING" => s.enabled("CHECK_MULTISELECTION"),
             "CHECK_EDGEBGMODE" => s.edge_columns().count() == 1,
             "CHECK_DEFAULTTABVALUE" => self.workspace.form.indent_index > 0,
             "EDIT_TABSIZEVAL" | "RADIO_USINGTAB" | "RADIO_REPLACEBYSPACE" | "CHECK_BACKSPACEUNINDENT" => {
@@ -147,6 +145,10 @@ impl Pad {
             | "CHECK_FITALIC"
             | "DATETIMEFORMAT_REVERSEORDER_CHECK"
             | "CHECK_SCROLLBEYONDLASTLINE"
+            | "CHECK_BACKSLASHISESCAPECHARACTERFORSQL"
+            | "CHECK_DETECTENCODING"
+            | "CHECK_DISABLEADVANCEDSCROLL"
+            | "CHECK_RIGHTCLICKKEEPSSELECTION"
             | "CHECK_LINECUTCOPYWITHOUTSELECTION"
             | "SEVERALLINEMODEON_CHECK"
             | "CHECK_HIDE"
@@ -234,6 +236,11 @@ impl Pad {
         let on = !self.option_checked(id);
         let s = &mut self.settings;
         match id {
+            "CHECK_MULTISELECTION" if !on => {
+                s.options.insert(id.into(), false);
+                s.options.insert("CHECK_COLUMN2MULTIEDITING".into(), false);
+            }
+            "CHECK_COLUMN2MULTIEDITING" if !s.enabled("CHECK_MULTISELECTION") => return,
             "CHECK_HIDE" => s.toolbar = !on,
             "CHECK_HIDESTATUSBAR" => s.status = !on,
             "CHECK_LINENUMBERMARGE" => s.numbers = on,
@@ -248,7 +255,11 @@ impl Pad {
             "CHECK_DEFAULTTABVALUE" | "RADIO_USINGTAB" | "RADIO_REPLACEBYSPACE" | "CHECK_BACKSPACEUNINDENT" => {
                 return self.toggle_indent(id, w, cx);
             }
-            "CHECK_WORDWRAPBYDEFAULT" => s.wrap = on,
+            "CHECK_WORDWRAPBYDEFAULT" => {
+                s.wrap = on;
+                cx.notify();
+                return;
+            }
             _ if let Some(g) = group(id) => {
                 for key in g {
                     s.options.insert((*key).into(), *key == id);

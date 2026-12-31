@@ -66,11 +66,12 @@ impl Pad {
         let serial = self.search_generation;
         let original = self.doc().id;
         let defaults = self.settings.open_format();
+        let detect = self.settings.enabled("CHECK_DETECTENCODING");
         let opening = self.settings.large_file_opening();
         self.work(
             w,
             cx,
-            move || Ok(super::files::load(path, &defaults, opening)),
+            move || Ok(super::files::load(path, &defaults, opening, detect)),
             move |pad, result, w, cx| {
                 if serial != pad.search_generation
                     || pad.workspace.history.cursor != row

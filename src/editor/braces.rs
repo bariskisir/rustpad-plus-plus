@@ -1,3 +1,4 @@
+use super::sql;
 use crate::{editor::search::Cancellation, foundation::catalog};
 use gpui_kit::component::input::{Rope, RopeExt};
 use std::ops::Range;
@@ -29,7 +30,7 @@ impl Brace {
         self.at.min(opposite)..self.at.max(opposite) + 1
     }
 
-    pub fn opposite(self, text: &Rope, language: &str, stop: &Cancellation) -> Option<usize> {
+    pub fn opposite(self, text: &Rope, language: &str, sql_escapes: bool, stop: &Cancellation) -> Option<usize> {
         if matches!(language, "TEXT" | "ASCII" | "USER") || language.starts_with("UDL:") {
             let mut depth = 1;
             let chars = if self.forward {
@@ -54,19 +55,31 @@ impl Brace {
             }
             return None;
         }
-        self.styled(text, catalog::language(language), stop)
+        self.styled(text, catalog::language(language), sql_escapes, stop)
     }
 
-    fn styled(self, text: &Rope, lang: &catalog::Language, stop: &Cancellation) -> Option<usize> {
-        let mut stacks: [Vec<usize>; 6] = Default::default();
+    fn styled(
+        self,
+        text: &Rope,
+        lang: &catalog::Language,
+        sql_escapes: bool,
+        stop: &Cancellation,
+    ) -> Option<usize> {
+        let mut stacks: [Vec<usize>; sql::Kind::COUNT] = Default::default();
+        let mut sql = (lang.name == "sql").then(|| sql::Scanner::new(sql_escapes));
         let mut zone = Zone::default();
         let mut target = None;
         let mut depth = 0;
-        for (pos, ch) in text.char_indices() {
+        let mut chars = text.char_indices().peekable();
+        while let Some((pos, ch)) = chars.next() {
             if stop.cancelled() {
                 return None;
             }
-            let style = zone.advance(lang, text, pos, ch);
+            let style = if let Some(scanner) = &mut sql {
+                scanner.advance(ch, chars.peek().map(|&(_, next)| next)) as usize
+            } else {
+                zone.advance(lang, text, pos, ch)
+            };
             if ch != self.open && ch != self.close {
                 continue;
             }

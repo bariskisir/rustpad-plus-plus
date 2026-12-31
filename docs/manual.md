@@ -94,6 +94,14 @@ Press Insert or click INS on the status bar to toggle overtype mode. Ctrl+Up and
 
 Ctrl+D duplicates a selection or the current line. Ctrl+L cuts the line, Ctrl+Shift+X copies it and Ctrl+Shift+L deletes it. Ctrl+T swaps the current line with the one above. Ctrl+Shift+Backspace and Ctrl+Shift+Delete delete to the start or end of the line.
 
+## Sort lines
+
+Choose a sort command under **Edit → Line Operations**. With no selection, the command sorts the document. A selection spanning several lines sorts those entire lines. Ending the selection at the start of the next line leaves that line in place.
+
+Use Alt+Shift and the arrow keys to select a column. Sorting compares the selected part of each line and moves the entire line with it. For example, selecting the numbers in `A20` and `B3` and sorting as integers puts `B3` first. A vertical selection with no width compares from the caret column to the end of each line.
+
+Integer sorting compares signed numbers even inside names such as `file2` and `file10`. For decimal values, select the command that matches the decimal separator. Locale order follows the operating system language, ignores case and compares digit sequences as numbers. The caret follows its original line when sorting the whole document in locale order.
+
 ## Work in two views
 
 Drag a tab onto the editor and choose **Move to Other View** or **Clone to Other View**. Moving requires another tab to remain open or a second view to already exist. Once both views are visible, drag a tab across the divider to move it. Hold Ctrl as you drop it to create a second view of the same document.

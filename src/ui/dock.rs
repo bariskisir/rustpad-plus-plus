@@ -165,7 +165,7 @@ impl Pad {
                 if event.modifiers.control || event.modifiers.platform || event.modifiers.shift {
                     if let Some(source) = map.source.clone() {
                         let right = pad.workspace.right_active || source != pad.input();
-                        pad.wheel(event, Some(&source), right, w, cx);
+                        pad.wheel(event, true, right, w, cx);
                     }
                     return;
                 }

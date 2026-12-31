@@ -1,6 +1,8 @@
 pub mod braces;
 pub mod changes;
+pub mod cleanup;
 pub mod column;
+pub mod comments;
 pub mod datetime;
 pub mod edges;
 pub mod encoding;
@@ -14,6 +16,8 @@ pub mod printing;
 pub mod rectangle;
 pub mod run;
 pub mod search;
+pub mod sorting;
+pub mod sql;
 pub mod symbols;
 pub mod tags;
 pub mod tools;

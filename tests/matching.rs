@@ -11,7 +11,7 @@ fn matching_respects_lexer_context_unicode_and_left_priority() {
     let lookup = |value: &str, caret, lang: &str| {
         let text = Rope::from(value);
         let brace = Brace::near(&text, caret)?;
-        let other = brace.opposite(&text, lang, &Cancellation::default())?;
+        let other = brace.opposite(&text, lang, true, &Cancellation::default())?;
         Some((other, brace.range(other)))
     };
     assert_eq!(lookup("λ(a[b])", 2, "TEXT"), Some((7, 2..8)));

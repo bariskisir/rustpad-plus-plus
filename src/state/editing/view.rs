@@ -4,6 +4,25 @@ use crate::{
     foundation::catalog,
 };
 
+impl Document {
+    pub fn set_wrap(&mut self, wrap: bool, w: &mut Window, cx: &mut App) {
+        if self.wrap == wrap {
+            return;
+        }
+        self.wrap = wrap;
+        for editor in self.editors() {
+            editor.update(cx, |input, cx| {
+                let height = input.line_height().map(f32::from).map(f64::from).unwrap_or(1.).max(1.);
+                let row = -input.scroll_y_f64() / height;
+                let line = input.display_map().display_row_to_buffer_line(row as usize);
+                input.set_soft_wrap(wrap, w, cx);
+                let next = input.display_map().buffer_line_to_display_row(line);
+                input.set_scroll_y_f64(-(next as f64 + row.fract()) * height, cx);
+            });
+        }
+    }
+}
+
 impl Pad {
     pub fn language(&mut self, id: &str, cx: &mut Context<Self>) {
         self.current().language = id.into();
@@ -51,11 +70,7 @@ impl Pad {
                         cx,
                     );
                     input.set_folding(!large && !s.enabled("RADIO_FOLDMARGENONE"), w, cx);
-                    input.set_soft_wrap(
-                        s.wrap && !(large && s.enabled("CHECK_PERFORMANCE_DEACTIVATEWORDWRAP")),
-                        w,
-                        cx,
-                    );
+                    input.set_wrapping_indent(s.wrap_indent(), w, cx);
                     input.set_indent_guides(s.indent, w, cx);
                     input.set_scroll_beyond_last_line(
                         s.enabled("CHECK_SCROLLBEYONDLASTLINE").then_some(20),
@@ -93,8 +108,10 @@ impl Pad {
             "VIEW_GOTO_ANOTHER_VIEW" => self.transfer_view(false, w, cx),
             "VIEW_SWITCHTO_OTHER_VIEW" => self.switch_view(!self.workspace.right_active, w, cx),
             "VIEW_WRAP" => {
-                self.settings.wrap = !self.settings.wrap;
-                self.apply_editor(w, cx)
+                let wrap = !self.doc().wrap;
+                self.current().set_wrap(wrap, w, cx);
+                self.recovery.changed = true;
+                cx.notify();
             }
             "VIEW_INDENT_GUIDE" => {
                 self.settings.indent = !self.settings.indent;

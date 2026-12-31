@@ -125,20 +125,28 @@ pub fn insert(text: &str, cursor: usize, tabs: usize, content: &Content) -> Edit
     Edit { range: start..text.len(), value, selected: vec![] }
 }
 
-pub fn replace(text: &str, mut ranges: Vec<Range<usize>>, content: &Content) -> Option<Edit> {
+pub fn replace(text: &str, ranges: Vec<Range<usize>>, content: &Content) -> Option<Edit> {
+    let width = content.number(ranges.len().saturating_sub(1)).len();
+    transform(text, ranges, |index, _, out| content.append(index, width, out))
+}
+
+pub fn transform(
+    text: &str,
+    mut ranges: Vec<Range<usize>>,
+    append: impl Fn(usize, &str, &mut String),
+) -> Option<Edit> {
     let mut order: Vec<_> = (0..ranges.len()).collect();
     order.sort_unstable_by_key(|i| ranges[*i].start);
     let start = ranges[*order.first()?].start;
     let mut end = start;
-    let width = content.number(ranges.len() - 1).len();
     let mut value = String::new();
     for (index, slot) in order.into_iter().enumerate() {
         let range = &mut ranges[slot];
         value.push_str(text.get(end..range.start)?);
-        text.get(range.clone())?;
+        let selected = text.get(range.clone())?;
         end = range.end;
         let first = start + value.len();
-        content.append(index, width, &mut value);
+        append(index, selected, &mut value);
         *range = first..start + value.len();
     }
     Some(Edit { range: start..end, value, selected: ranges })

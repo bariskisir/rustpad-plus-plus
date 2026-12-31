@@ -13,6 +13,7 @@ pub struct Entry {
     pub readonly: bool,
     pub color: usize,
     pub pinned: bool,
+    pub wrap: Option<bool>,
     pub marks: Vec<usize>,
     pub folds: Vec<usize>,
 }
@@ -51,6 +52,7 @@ impl Entry {
                 .filter(|&i| i < 5)
                 .map_or(0, |n| n + 1),
             pinned: flag("tabPinned"),
+            wrap: node.attribute("wordWrap").map(|_| flag("wordWrap")),
             marks: lines("Mark"),
             folds: lines("Fold"),
         })
@@ -60,6 +62,9 @@ impl Entry {
         let name = escaped(&platform::display(&self.path));
         let lang = escaped(&self.language);
         data.push_str(&format!(r#"<File filename="{name}" firstVisibleLine="{}" xOffset="{}" startPos="{}" endPos="{}" lang="{lang}" userReadOnly="{}" tabColourId="{}" tabPinned="{}""#,self.first,self.x,self.anchor,self.cursor,flag(self.readonly),self.color as i32-1,flag(self.pinned)));
+        if let Some(wrap) = self.wrap {
+            data.push_str(&format!(r#" wordWrap="{}""#, flag(wrap)));
+        }
         if self.marks.is_empty() && self.folds.is_empty() {
             data.push_str(" />\n");
             return;

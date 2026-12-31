@@ -1,4 +1,19 @@
 use super::*;
+use crate::foundation::locale::Locale;
+use gpui_kit::component::native_menu::NativeMenu;
+
+pub(super) fn context_menu(commands: &[String], locale: Locale) -> NativeMenu {
+    let mut menu = NativeMenu::new();
+    for command in commands {
+        if command.is_empty() {
+            menu = menu.separator()
+        } else if let Some(item) = crate::foundation::catalog::command(command) {
+            menu = menu.menu(locale.translate(&item.label).to_owned(), Box::new(EditorCommand(command.clone())))
+        }
+    }
+    menu
+}
+
 impl Pad {
     pub(super) fn editor(
         &self,
@@ -22,7 +37,7 @@ impl Pad {
                 cx.stop_propagation();
                 pad.receive_tab(entry, right, w, cx)
             }))
-            .child(self.wheel_layer(Some(input.clone()), right, cx))
+            .child(self.wheel_layer(true, right, cx))
             .when(!self.settings.enabled("CHECK_NOEDGE"), |d| {
                 d.border(px(self.settings.number("BORDERWIDTH_SLIDER", 2).min(30) as f32 * 0.5))
             })
@@ -32,19 +47,7 @@ impl Pad {
             .bg(self.settings.color("background").map_or(self.paper(), |n| rgb(n).into()))
             .child(
                 Editor::new(input)
-                    .context_menu(move |mut menu, _, _| {
-                        for command in &commands {
-                            if command.is_empty() {
-                                menu = menu.separator()
-                            } else if let Some(item) = crate::foundation::catalog::command(command) {
-                                menu = menu.menu(
-                                    locale.translate(&item.label).to_owned(),
-                                    Box::new(EditorCommand(command.clone())),
-                                )
-                            }
-                        }
-                        menu
-                    })
+                    .context_menu(move |_, _, _| context_menu(&commands, locale))
                     .xsmall()
                     .appearance(false)
                     .bordered(false)

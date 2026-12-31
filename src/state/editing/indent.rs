@@ -75,7 +75,8 @@ fn leading(line: &str) -> &str {
 impl Pad {
     pub fn indent_key(&mut self, id: &str, w: &mut Window, cx: &mut Context<Self>) -> bool {
         match id {
-            "SCI_DELETEBACK" | "SCI_DELETEBACKNOTLINE" => self.backspace_indent(w, cx),
+            "SCI_DELETEBACK" => self.delete_multiple(true, w, cx) || self.backspace_indent(w, cx),
+            "SCI_DELETEBACKNOTLINE" => self.backspace_indent(w, cx),
             "SCI_NEWLINE" => self.insert_newline(w, cx),
             _ => false,
         }
@@ -85,7 +86,7 @@ impl Pad {
         let doc = self.doc();
         let editor = self.input();
         let input = editor.read(cx);
-        if !input.focus_handle(cx).is_focused(w) || doc.locked() || doc.selections.len() > 1 {
+        if !input.focus_handle(cx).is_focused(w) || doc.locked() || self.selection().ranges.len() > 1 {
             return false;
         }
         let mut range = input.selected_range();

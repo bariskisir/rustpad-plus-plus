@@ -32,16 +32,17 @@ impl Startup {
                 && let Some(session) = store.read()?
             {
                 let opening = settings.large_file_opening();
+                let detect = settings.enabled("CHECK_DETECTENCODING");
                 for (idx, tab) in session.tabs.into_iter().enumerate() {
                     if idx == session.active {
                         active = tabs.len()
                     }
                     if tab.draft.is_some() {
-                        if let Some(item) = tab.recover_with(|path, size| opening.approve(path, size))? {
+                        if let Some(item) = tab.recover_with(detect, |path, size| opening.approve(path, size))? {
                             tabs.push(item)
                         }
                     } else {
-                        match tab.clone().recover_with(|path, size| opening.approve(path, size)) {
+                        match tab.clone().recover_with(detect, |path, size| opening.approve(path, size)) {
                             Ok(Some(item)) => tabs.push(item),
                             Ok(None) | Err(_) if settings.enabled("CHECK_KEEPABSENTFILESINSESSION") => {
                                 missing.push(tab)

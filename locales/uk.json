@@ -1015,6 +1015,8 @@
   "Sort Lines Lexicographically Ascending": "Сортувати рядки за лексикографічним порядком у порядку зростання",
   "Sort Lines Lexicographically Descending": "Сортувати рядки за лексикографічним порядком у спадному порядку",
   "Sort functions (A to Z) by default": "Сортування функцій (від A до Z) за замовчуванням",
+  "Unable to perform numeric sorting due to line {line}.": "Неможливо виконати числове сортування через рядок {line}.",
+  "Sorting multiple selections is not supported.": "Сортування кількох виділених фрагментів не підтримується.",
   "Sort tabs": "Сортування табуляцій",
   "Space character(s)": "Пробіл(и)",
   "Space to TAB (All)": "Пробіл у табуляцію (усі)",

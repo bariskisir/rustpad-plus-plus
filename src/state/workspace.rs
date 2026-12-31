@@ -2,8 +2,11 @@ use super::*;
 
 #[derive(Default)]
 pub struct Workspace {
+    pub additional_selection: Option<editing::multiple::AdditionalSelection>,
     pub line_drag: Option<(EntityId, usize)>,
     pub summary_request: u64,
+    pub line_request: u64,
+    pub paste_request: u64,
     pub matching: matching::Matching,
     pub pending_completion: Option<Task<()>>,
     pub completion: Option<editing::completion::Completion>,
@@ -48,11 +51,10 @@ pub struct Workspace {
     pub recent_tabs: Vec<usize>,
     pub switching: Vec<usize>,
     pub switch_index: usize,
-    pub right_down: bool,
+    pub right_down: Option<(bool, EntityId)>,
     pub wheel_switch: bool,
     pub overtype: bool,
     pub goto_offset: bool,
-    pub rectangle: Option<crate::editor::rectangle::Rectangle>,
     pub rename_tab: usize,
     pub tab_scroll: [ScrollHandle; 2],
 }

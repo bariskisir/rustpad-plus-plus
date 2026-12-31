@@ -1,5 +1,6 @@
 use std::ops::Range;
 
+#[derive(Clone)]
 pub struct Rectangle {
     pub document: usize,
     origin: usize,
@@ -8,7 +9,7 @@ pub struct Rectangle {
     column: usize,
 }
 
-pub(super) fn next(column: usize, ch: char, tabs: usize) -> usize {
+pub(crate) fn next(column: usize, ch: char, tabs: usize) -> usize {
     column + if ch == '\t' { tabs - column % tabs } else { 1 }
 }
 
@@ -16,7 +17,7 @@ pub(crate) fn width(line: &str, tabs: usize) -> usize {
     line.chars().fold(0, |col, ch| next(col, ch, tabs))
 }
 
-fn offset(line: &str, column: usize, tabs: usize) -> usize {
+pub(super) fn offset(line: &str, column: usize, tabs: usize) -> usize {
     let mut col = 0;
     for (i, ch) in line.char_indices() {
         if col >= column {
@@ -39,6 +40,29 @@ impl Rectangle {
         let start = Self::new(document, text, a, tabs);
         let end = Self::new(document, text, b, tabs);
         Self { row: end.row, column: end.column, ..start }
+    }
+
+    pub fn stream(&self, ranges: &[Range<usize>]) -> Option<Range<usize>> {
+        let first = ranges.first()?;
+        let last = ranges.last()?;
+        let (anchor, caret) =
+            if self.anchor > self.column { (first.end, last.start) } else { (first.start, last.end) };
+        Some(anchor.min(caret)..anchor.max(caret))
+    }
+
+    pub fn columns(&self) -> Range<usize> {
+        self.anchor.min(self.column)..self.anchor.max(self.column)
+    }
+
+    pub fn relocate(&mut self, origin: usize, row: usize) {
+        self.origin = origin;
+        self.row = row;
+    }
+
+    pub fn collapse(&mut self, backwards: bool) {
+        let left = self.anchor.min(self.column);
+        self.column = if backwards && self.anchor == self.column { left.saturating_sub(1) } else { left };
+        self.anchor = self.column;
     }
 
     pub fn extend(&mut self, text: &str, direction: &str, page: usize, tabs: usize) -> Vec<Range<usize>> {

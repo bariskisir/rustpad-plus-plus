@@ -59,7 +59,7 @@ impl Query {
 
     #[cfg(test)]
     pub fn files(&self) -> Result<Vec<Hit>> {
-        self.files_with(&OpenFiles::new(), &Cancellation::default(), None).map(|(hits, _)| hits)
+        self.files_with(&OpenFiles::new(), &Cancellation::default(), None, true).map(|(hits, _)| hits)
     }
 
     pub fn files_with(
@@ -67,6 +67,7 @@ impl Query {
         open: &OpenFiles,
         stop: &Cancellation,
         projects: Projects,
+        detect: bool,
     ) -> Result<(Vec<Hit>, usize)> {
         let re = self.compile()?;
         let mut hits = vec![];
@@ -81,7 +82,7 @@ impl Query {
                 continue;
             }
             let Ok(data) = fs::read(&path) else { continue };
-            let Ok((text, _)) = encoding::decode(&data, None) else { continue };
+            let Ok((text, _)) = encoding::read(&data, detect) else { continue };
             if !text.contains('\0') {
                 searched += 1;
                 collect(&text, &re, &path, None, 0..text.len(), &mut hits)?;
@@ -122,7 +123,7 @@ impl Query {
         ensure!(metadata.is_file() && !metadata.permissions().readonly(), "Read-only file");
         let stamp = metadata.modified()?;
         let bytes = fs::read(path)?;
-        let (text, format) = encoding::decode(&bytes, None)?;
+        let (text, format) = encoding::read(&bytes, settings.enabled("CHECK_DETECTENCODING"))?;
         ensure!(!text.contains('\0'), "Binary file");
         let (count, next) = self.replace_matches(re, &text)?;
         if count == 0 {

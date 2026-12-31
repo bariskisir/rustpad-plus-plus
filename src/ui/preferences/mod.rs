@@ -198,7 +198,6 @@ impl Pad {
             return match id {
                 "CUSTOMEXT_EDIT" => form.associations.custom(),
                 "REGEXT_LANGEXT_LIST" => !form.associations.custom(),
-                "CHECK_WORDWRAPBYDEFAULT" => false,
                 _ => true,
             };
         }

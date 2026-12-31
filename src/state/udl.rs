@@ -1,5 +1,5 @@
 use super::*;
-use crate::editor::keywords::Keywords;
+use crate::editor::{keywords::Keywords, search::Cancellation};
 use crate::{
     editor::udl::{STYLES, highlight},
     foundation::udl::Language,
@@ -17,12 +17,14 @@ struct Request {
     editor: EntityId,
     language: Source,
     text: Rope,
+    region: std::ops::Range<usize>,
 }
 
 #[derive(Default)]
 pub(super) struct Preview {
     last: Option<Request>,
     generation: u64,
+    stop: Cancellation,
     marks: Option<TextDecorationCollection>,
 }
 
@@ -78,7 +80,8 @@ impl Pad {
         }
         let marks =
             if doc.right == right { &doc.decorations.syntax } else { &doc.mirror.as_ref()?.decorations.syntax };
-        Some((Request { editor: editor.entity_id(), language: lang, text: text.clone() }, marks.clone()))
+        let region = if doc.language == "SQL" { smart::visible(editor.read(cx)) } else { 0..text.len() };
+        Some((Request { editor: editor.entity_id(), language: lang, text: text.clone(), region }, marks.clone()))
     }
 
     pub(super) fn update_languages(&mut self, w: &mut Window, cx: &mut Context<Self>) {
@@ -92,6 +95,7 @@ impl Pad {
             if preview.last.as_ref() == next.as_ref().map(|p| &p.0) {
                 continue;
             }
+            preview.stop.cancel();
             preview.generation += 1;
             let generation = preview.generation;
             if let Some(marks) = preview.marks.take() {
@@ -99,6 +103,9 @@ impl Pad {
             }
             preview.last = None;
             let Some((request, marks)) = next else { continue };
+            preview.stop = Cancellation::default();
+            let stop = preview.stop.clone();
+            let region = request.region.clone();
             let text = request.text.clone();
             let language = request.language.clone();
             preview.last = Some(request);
@@ -111,7 +118,7 @@ impl Pad {
                         Source::Language(lang) => lang,
                         Source::Words(words) => {
                             let decorations = words
-                                .ranges(&text.to_string())
+                                .ranges(&text, region, &stop)
                                 .into_iter()
                                 .map(|(range, index)| {
                                     let group = &words.groups[index];

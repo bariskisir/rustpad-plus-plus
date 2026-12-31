@@ -1,6 +1,6 @@
 # Windows dialog comparison
 
-The 24 preference pages and three Style Configurator views have a mean structural similarity score of **0.9163**. 22 of the 27 scores reach 0.90. A score of 1 represents identical luminance after scaling. Text antialiasing, control state and the length of the backup path affect the result.
+The 24 preference pages and three Style Configurator views have a mean structural similarity score of **0.9164**. 22 of the 27 scores reach 0.90. A score of 1 represents identical luminance after scaling. Text antialiasing, control state and the length of the backup path affect the result.
 
 These measurements cover dialog interiors and their title bars. They exclude the desktop, the surrounding editor and all other windows. They do not measure feature coverage or color fidelity.
 
@@ -31,10 +31,10 @@ The script crops each pair to the dialog bounds and applies bicubic scaling to 1
 | 206 | General | `page-0.png` | 0.9423 |
 | 207 | Toolbar | `page-1.png` | 0.9401 |
 | 208 | Tab Bar | `page-2.png` | 0.9292 |
-| 209 | Editing 1 | `page-3.png` | 0.9063 |
+| 209 | Editing 1 | `page-3.png` | 0.9067 |
 | 210 | Editing 2 | `page-4.png` | 0.9080 |
 | 211 | Dark Mode | `page-5.png` | 0.9223 |
-| 212 | Margins/Border/Edge | `page-6.png` | 0.9135 |
+| 212 | Margins/Border/Edge | `page-6.png` | 0.9154 |
 | 213 | New Document | `page-7.png` | 0.9146 |
 | 214 | Default Directory | `page-8.png` | 0.9449 |
 | 215 | Recent Files History | `page-9.png` | 0.9377 |

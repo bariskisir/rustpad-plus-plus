@@ -28,6 +28,8 @@ pub struct TabView {
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Tab {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wrap: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub view: Option<TabView>,
     pub name: String,
     pub path: Option<PathBuf>,
@@ -59,10 +61,14 @@ pub struct Recovered {
 impl Tab {
     #[cfg(test)]
     pub fn recover(self) -> Result<Option<Recovered>> {
-        self.recover_with(|_, _| true)
+        self.recover_with(true, |_, _| true)
     }
 
-    pub fn recover_with(mut self, approve: impl FnOnce(&Path, u64) -> bool) -> Result<Option<Recovered>> {
+    pub fn recover_with(
+        mut self,
+        detect: bool,
+        approve: impl FnOnce(&Path, u64) -> bool,
+    ) -> Result<Option<Recovered>> {
         let metadata = self.path.as_ref().and_then(|p| p.metadata().ok());
         let modified = metadata.as_ref().and_then(|m| m.modified().ok());
         let read_disk = self.path.as_deref().zip(metadata.as_ref()).is_none_or(|(path, m)| approve(path, m.len()));
@@ -71,10 +77,15 @@ impl Tab {
             && read_disk
         {
             match fs::read(path) {
-                Ok(bytes) if self.draft.is_some() => encoding::decode(&bytes, None).ok(),
+                Ok(bytes) if self.draft.is_some() => encoding::read(&bytes, detect).ok(),
                 Ok(bytes) => {
-                    let encoding = (modified == self.modified).then_some(self.encoding.as_str());
-                    Some(encoding::decode(&bytes, encoding).or_else(|_| encoding::decode(&bytes, None))?)
+                    let saved = (modified == self.modified)
+                        .then(|| encoding::decode(&bytes, Some(&self.encoding)).ok())
+                        .flatten();
+                    Some(match saved {
+                        Some(value) => value,
+                        None => encoding::read(&bytes, detect)?,
+                    })
                 }
                 Err(e) if self.draft.is_some() || e.kind() == ErrorKind::NotFound => None,
                 Err(e) => return Err(e).with_context(|| platform::display(path)),

@@ -56,19 +56,21 @@ fn saved_undo_redo_and_reload_use_document_history(cx: &mut TestAppContext) {
     });
     cx.run_until_parked();
     pad.update_in(cx, |pad, _, _| assert_eq!(pad.doc().changes.marks()[0].kind, Kind::Saved));
-    cx.simulate_keystrokes("ctrl-z");
-    cx.run_until_parked();
-    pad.update_in(cx, |pad, _, cx| {
-        assert_eq!(pad.input().read(cx).value(), "abc");
-        assert_eq!(pad.doc().changes.marks()[0].kind, Kind::Origin);
-    });
-    cx.simulate_keystrokes("ctrl-y");
-    cx.run_until_parked();
-    pad.update_in(cx, |pad, w, cx| {
-        assert_eq!(pad.input().read(cx).value(), "a猫c");
-        assert_eq!(pad.doc().changes.marks()[0].kind, Kind::Saved);
-        pad.reload(w, cx);
-    });
+    for (undo, redo) in [("ctrl-z", "ctrl-y"), ("cmd-z", "cmd-shift-z")] {
+        cx.simulate_keystrokes(undo);
+        cx.run_until_parked();
+        pad.update_in(cx, |pad, _, cx| {
+            assert_eq!(pad.input().read(cx).value(), "abc", "{undo}");
+            assert_eq!(pad.doc().changes.marks()[0].kind, Kind::Origin);
+        });
+        cx.simulate_keystrokes(redo);
+        cx.run_until_parked();
+        pad.update_in(cx, |pad, _, cx| {
+            assert_eq!(pad.input().read(cx).value(), "a猫c", "{redo}");
+            assert_eq!(pad.doc().changes.marks()[0].kind, Kind::Saved);
+        });
+    }
+    pad.update_in(cx, Pad::reload);
     cx.run_until_parked();
     pad.update_in(cx, |pad, _, _| assert!(pad.doc().changes.marks().is_empty()));
 }

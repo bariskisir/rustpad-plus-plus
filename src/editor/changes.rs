@@ -143,7 +143,11 @@ impl History {
         }
         match replay {
             Some(previous) if undo && epoch <= self.saved => {
-                let kind = if previous.marks.is_empty() { Kind::Origin } else { Kind::Reverted };
+                let kind = if previous.marks.iter().all(|m| m.kind == Kind::Origin) {
+                    Kind::Origin
+                } else {
+                    Kind::Reverted
+                };
                 next.push(Mark { range: new, kind, epoch: self.epoch });
             }
             Some(previous) => {

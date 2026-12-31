@@ -24,7 +24,7 @@ impl Menu {
         })
     }
 }
-#[derive(Default, Deserialize)]
+#[derive(Clone, Default, Deserialize, PartialEq, Eq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Language {
     pub name: String,

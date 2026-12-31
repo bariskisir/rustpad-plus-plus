@@ -40,7 +40,7 @@ fn declining_disk_read_preserves_unsaved_session_content(cx: &mut TestAppContext
         let mut tab = pad.snapshot(cx).tabs.remove(0);
         let draft = tab
             .clone()
-            .recover_with(|p, size| {
+            .recover_with(true, |p, size| {
                 assert_eq!(p, path);
                 assert_eq!(size, 4);
                 false
@@ -50,7 +50,7 @@ fn declining_disk_read_preserves_unsaved_session_content(cx: &mut TestAppContext
         assert_eq!(draft.content, "draft");
         assert!(draft.changed && draft.saved.is_empty());
         tab.draft = None;
-        assert!(tab.recover_with(|_, _| false).unwrap().is_none());
+        assert!(tab.recover_with(true, |_, _| false).unwrap().is_none());
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "disk");
     });
 }

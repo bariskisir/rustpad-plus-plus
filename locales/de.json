@@ -1015,6 +1015,8 @@
   "Sort Lines Lexicographically Ascending": "Zeilen alphabetisch aufsteigend sortieren",
   "Sort Lines Lexicographically Descending": "Zeilen alphabetisch absteigend sortieren",
   "Sort functions (A to Z) by default": "Funktionen standardmäßig von A bis Z sortieren",
+  "Unable to perform numeric sorting due to line {line}.": "Die numerische Sortierung ist wegen Zeile {line} nicht möglich.",
+  "Sorting multiple selections is not supported.": "Das Sortieren mehrerer Auswahlen wird nicht unterstützt.",
   "Sort tabs": "Tabs sortieren",
   "Space character(s)": "Leerzeichen",
   "Space to TAB (All)": "Leerzeichen in Tabulatoren umwandeln (alle)",

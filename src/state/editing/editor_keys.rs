@@ -12,7 +12,7 @@ impl Pad {
             return self.dispatch(link, w, cx);
         }
         let action = id.trim_start_matches("SCI_");
-        if self.indent_key(id, w, cx) {
+        if self.indent_key(id, w, cx) || self.move_multiple(action, cx) {
             return;
         }
         let input = self.input();
@@ -30,7 +30,6 @@ impl Pad {
                     | "DELETEBACKNOTLINE"
                     | "DELWORDLEFT"
                     | "DELWORDRIGHT"
-                    | "LINEDUPLICATE"
             )
         {
             return;
@@ -66,30 +65,14 @@ impl Pad {
             "CLEARALL" => self.replace(0..text.len(), String::new(), false, w, cx),
             "FORMFEED" => self.replace(range, "\x0c".into(), false, w, cx),
             "LINESJOIN" => self.edit("JOIN_LINES", w, cx),
-            "LINEDUPLICATE" => {
-                let row = text.offset_to_point(cursor).row;
-                let end = text.line_end_offset(row);
-                let value = format!("\n{}", text.slice_line(row));
-                let next = cursor + value.len();
-                self.replace(end..end, value, false, w, cx);
-                self.highlight(next..next, cx)
-            }
             "HOMERECTEXTEND" => self.column_select("HOME", cx),
             "CANCEL" => {
                 self.collapse_selections(cx);
                 w.dispatch_action(Box::new(input::Escape), cx)
             }
-            "SCROLLCARET" | "SWAPMAINANCHORCARET" => {
-                let reverse = (cursor == range.start) != (action == "SWAPMAINANCHORCARET");
-                input.update(cx, |state, cx| state.set_selected_range_with_direction(range, reverse, cx))
-            }
-            "ROTATESELECTION" => {
-                let mut ranges = self.doc().selections.clone();
-                if ranges.len() > 1 && ranges.first() == Some(&range) {
-                    ranges.rotate_left(1);
-                    self.select_ranges(ranges, cx)
-                }
-            }
+            "SCROLLCARET" => self.reveal_caret(cx),
+            "SWAPMAINANCHORCARET" => self.change_main_selection(false, cx),
+            "ROTATESELECTION" => self.change_main_selection(true, cx),
             _ => self.editor_move(action, cx),
         }
     }

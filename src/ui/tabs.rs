@@ -286,7 +286,7 @@ impl Pad {
             .when(vertical, Styled::h_full)
             .when(!vertical, Styled::w_full)
             .flex_shrink_0()
-            .child(self.wheel_layer(None, right, cx))
+            .child(self.wheel_layer(false, right, cx))
             .child(row)
     }
 }

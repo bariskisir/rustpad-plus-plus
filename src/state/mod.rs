@@ -20,6 +20,7 @@ mod preferences;
 pub(crate) mod printing;
 pub mod projects;
 pub mod run;
+mod selection;
 mod smart;
 pub mod table;
 mod theme;
@@ -42,6 +43,7 @@ use std::{collections::VecDeque, path::PathBuf, time::SystemTime};
 use workspace::Workspace;
 
 pub struct Mirror {
+    pub selection: selection::SelectionSet,
     pub incremental: TextDecorationCollection,
     pub id: usize,
     pub input: Entity<EditorState>,
@@ -52,6 +54,7 @@ pub struct Mirror {
 }
 
 pub struct Document {
+    pub wrap: bool,
     pub hidden: Vec<gpui_kit::component::input::FoldRange>,
     pub right: bool,
     pub mirror: Option<Mirror>,
@@ -77,9 +80,7 @@ pub struct Document {
     pub incremental: TextDecorationCollection,
     pub marks: Vec<TextDecorationCollection>,
     pub anchor: Option<usize>,
-    pub selections: Vec<std::ops::Range<usize>>,
-    pub selection_summary: String,
-    pub selection_snapshot: Option<gpui_kit::component::input::Rope>,
+    pub selection: selection::SelectionSet,
     pub monitoring: bool,
     pub changes: crate::editor::changes::History,
     pub saving: bool,
@@ -87,11 +88,6 @@ pub struct Document {
 impl Document {
     pub fn locked(&self) -> bool {
         self.readonly || self.file_readonly || self.monitoring
-    }
-    pub fn forget_selections(&mut self) {
-        self.selections.clear();
-        self.selection_summary.clear();
-        self.selection_snapshot = None;
     }
     pub fn changed(&self) -> bool {
         self.external.is_some() || self.dirty || self.format != self.original

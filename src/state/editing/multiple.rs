@@ -8,11 +8,71 @@ pub struct MatchOptions {
     pub word: bool,
 }
 
+pub struct AdditionalSelection {
+    editor: EntityId,
+    revision: u64,
+    ranges: Vec<Range<usize>>,
+}
+
 impl Pad {
+    pub(crate) fn begin_additional_selection(&mut self, right: bool, cx: &App) {
+        let Some(doc) = self.visible_doc(right) else { return };
+        let editor = doc.editor_in(right);
+        let state = editor.read(cx);
+        let active = state.selected_range();
+        let previous = &doc.selection_in(right).ranges;
+        let ranges = if previous.first() == Some(&active) { previous.clone() } else { vec![active] };
+        self.workspace.additional_selection =
+            Some(AdditionalSelection { editor: editor.entity_id(), revision: self.smart.revision, ranges });
+    }
+
+    pub(crate) fn finish_additional_selection(&mut self, cx: &mut Context<Self>) {
+        let Some(mut previous) = self.workspace.additional_selection.take() else { return };
+        if self.input().entity_id() != previous.editor
+            || self.smart.revision != previous.revision
+            || self.waiting
+            || !self.dialog.is_empty()
+            || !self.menu.levels.is_empty()
+        {
+            return;
+        }
+        let mut current = self.input().read(cx).selected_range();
+        if current.is_empty() && previous.ranges.len() > 1 && previous.ranges.contains(&current) {
+            previous.ranges.retain(|r| *r != current);
+        } else {
+            previous.ranges.retain(|r| {
+                if r.end < current.start || r.start > current.end {
+                    return true;
+                }
+                current.start = current.start.min(r.start);
+                current.end = current.end.max(r.end);
+                false
+            });
+            previous.ranges.insert(0, current);
+        }
+        self.select_ranges(previous.ranges, cx);
+    }
+
+    pub(crate) fn leave_rectangle(&mut self, key: &str, cx: &mut Context<Self>) {
+        let Some(rectangle) = self.selection_mut().rectangle.take() else { return };
+        if rectangle.document != self.doc().id || self.selection().ranges.len() < 2 {
+            return;
+        }
+        if key == "escape" {
+            let cursor = self.input().read(cx).cursor();
+            self.selection_mut().clear();
+            self.highlight(cursor..cursor, cx);
+        } else if matches!(key, "left" | "right" | "up" | "down" | "home" | "end" | "enter" | "backspace")
+            && !self.option_checked("CHECK_COLUMN2MULTIEDITING")
+        {
+            self.collapse_selections(cx);
+        }
+    }
+
     pub(super) fn multiple(&mut self, id: &str, text: &str, sel: Range<usize>, cx: &mut Context<Self>) {
         let all = id.starts_with("MULTISELECTALL");
         let skip = id == "MULTISELECTSSKIP";
-        let mut ranges = self.doc().selections.clone();
+        let mut ranges = self.selection().ranges.clone();
         if ranges.first() != Some(&sel) {
             ranges.clear();
         }
@@ -62,7 +122,7 @@ impl Pad {
         } else if skip && ranges.len() > 1 {
             ranges.remove(1);
         }
-        self.workspace.rectangle = None;
+        self.selection_mut().rectangle = None;
         self.select_ranges(ranges, cx);
     }
 }

@@ -1015,6 +1015,8 @@
   "Sort Lines Lexicographically Ascending": "選択行を　辞書順で昇順ソート",
   "Sort Lines Lexicographically Descending": "選択行を　辞書順で降順ソート",
   "Sort functions (A to Z) by default": "既定で関数をアルファベット順に並べ替える",
+  "Unable to perform numeric sorting due to line {line}.": "{line} 行目が原因で数値順に並べ替えられません。",
+  "Sorting multiple selections is not supported.": "複数の選択範囲の並べ替えには対応していません。",
   "Sort tabs": "タブを並べ替え",
   "Space character(s)": "空白文字",
   "Space to TAB (All)": "スペースをタブに(すべて)",

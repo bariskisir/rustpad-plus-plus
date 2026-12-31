@@ -47,6 +47,7 @@ impl Pad {
                     renamed: doc.renamed,
                     readonly: doc.readonly,
                     color: doc.color,
+                    wrap: Some(doc.wrap),
                 }
             })
             .collect();
@@ -81,7 +82,9 @@ impl Pad {
             self.add(tab.path, item.content, item.format, tab.modified, w, cx);
             let large = self.settings.large(length);
             let tabs = self.settings.tab_size(&tab.language);
+            let wrap = self.settings.document_wrap(length, tab.wrap);
             let d = self.current();
+            d.set_wrap(wrap, w, cx);
             d.name = name;
             d.language = tab.language;
             d.original = item.original;

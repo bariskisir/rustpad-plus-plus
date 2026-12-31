@@ -205,10 +205,11 @@ impl Pad {
                 self.search_generation += 1;
                 let serial = self.search_generation;
                 self.message = self.settings.tr("Searching...").into();
+                let detect = self.settings.enabled("CHECK_DETECTENCODING");
                 self.work(
                     w,
                     cx,
-                    move || Ok((query.files_with(&open, &stop, projects), query)),
+                    move || Ok((query.files_with(&open, &stop, projects, detect), query)),
                     move |pad, (result, query), w, cx| {
                         if serial == pad.search_generation && pad.dialog == "FINDINFILES" {
                             if pad.folder_job.cancelled()

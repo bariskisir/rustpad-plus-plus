@@ -176,6 +176,7 @@ impl Pad {
                 return;
             }
             self.menu = Popup::default();
+            self.leave_rectangle(key, cx);
             self.collapse_selections(cx);
             self.workspace.distraction = false;
             self.workspace.compact = false;
@@ -214,8 +215,16 @@ impl Pad {
         }
         let owned = command.map(str::to_owned);
         let command = owned.as_deref();
-        if !command.is_some_and(|id| id.starts_with("VIEW_RECT_") || id == "EDIT_COLUMNMODE") {
-            self.workspace.rectangle = None;
+        if !command.is_some_and(|id| {
+            id.starts_with("VIEW_RECT_")
+                || id.starts_with("EDIT_SORTLINES_")
+                || matches!(id, "EDIT_DUP_SELECTION" | "EDIT_LINE_UP" | "EDIT_LINE_DOWN")
+                || Self::cleanup_command(id)
+                || matches!(id, "EDIT_COLUMNMODE" | "EDIT_DELETE" | "EDIT_DUP_LINE" | "EDIT_LINE_COPY")
+                || id.strip_prefix("EDIT_").is_some_and(Self::selection_transform)
+                || id == "SCI_DELETEBACK" && !self.option_checked("CHECK_COLUMN2MULTIEDITING")
+        }) {
+            self.leave_rectangle(key, cx);
         }
         if let Some(cmd) = command {
             if self.recording && matches!(cmd, "SCI_VCHOMEWRAP" | "SCI_LINEENDWRAP") {
@@ -228,7 +237,10 @@ impl Pad {
                 stop(w, cx);
                 return;
             }
-            if !self.settings.shortcuts.contains_key(cmd) && crate::state::mapper::editor::native(cmd) {
+            if !self.settings.shortcuts.contains_key(cmd)
+                && crate::state::mapper::editor::native(cmd)
+                && !self.multi_arrow(cmd)
+            {
                 if self.recording {
                     self.record_key(k)
                 }
@@ -239,8 +251,9 @@ impl Pad {
                 stop(w, cx);
                 return;
             }
-            let native = matches!(key, "c" | "v" | "x" | "z" | "y" | "a") && ctrl && !m.alt && !m.shift
-                || key == "delete" && !ctrl && !m.alt && !m.shift;
+            let primary = if cfg!(target_os = "macos") { m.platform } else { m.control };
+            let native = matches!(key, "c" | "v" | "x" | "a") && primary && !m.alt && !m.shift
+                || key == "delete" && !ctrl && !m.alt && !m.shift && self.selection().ranges.len() < 2;
             if matches!(cmd, "EDIT_COPY" | "EDIT_CUT")
                 && self.input().read(cx).selected_range().is_empty()
                 && !self.settings.enabled("CHECK_LINECUTCOPYWITHOUTSELECTION")
@@ -249,18 +262,10 @@ impl Pad {
                 return;
             }
             if native
+                && (cmd != "EDIT_PASTE" || self.selection().ranges.len() < 2)
                 && !self.recording
                 && !self.settings.shortcuts.contains_key(cmd)
-                && matches!(
-                    cmd,
-                    "EDIT_UNDO"
-                        | "EDIT_REDO"
-                        | "EDIT_DELETE"
-                        | "EDIT_SELECTALL"
-                        | "EDIT_COPY"
-                        | "EDIT_CUT"
-                        | "EDIT_PASTE"
-                )
+                && matches!(cmd, "EDIT_DELETE" | "EDIT_SELECTALL" | "EDIT_COPY" | "EDIT_CUT" | "EDIT_PASTE")
             {
                 return;
             }

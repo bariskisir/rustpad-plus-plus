@@ -1,3 +1,5 @@
+mod edits;
+pub(super) use edits::EditMap;
 mod files;
 mod finder;
 mod save;
@@ -44,8 +46,9 @@ impl Pad {
             .map(|p| self.settings.detect_language(&self.workspace.languages, p, self.dark))
             .unwrap_or_else(|| self.settings.new_language());
         let saved: SharedString = text.into();
-        let input = self.make_editor(&language, saved.clone(), w, cx);
         let large = self.settings.large(saved.len());
+        let wrap = self.settings.document_wrap(saved.len(), None);
+        let input = self.make_editor(&language, saved.clone(), wrap, w, cx);
         let (bookmarks, smart, decorations, incremental, marks) = input.update(cx, |input, cx| {
             if !large {
                 input.apply_highlighter_fold_candidates(crate::editor::lines::folds(&saved), cx)
@@ -79,6 +82,7 @@ impl Pad {
             self.workspace.right_tabs.push(id);
         }
         self.docs.push(Document {
+            wrap,
             hidden: vec![],
             right,
             mirror: None,
@@ -104,9 +108,7 @@ impl Pad {
             incremental,
             marks,
             anchor: None,
-            selections: vec![],
-            selection_summary: String::new(),
-            selection_snapshot: None,
+            selection: Default::default(),
             monitoring: false,
             changes,
             saving: false,

@@ -1,5 +1,5 @@
 use super::*;
-use gpui_kit::component::input::TabSize;
+use gpui_kit::component::input::{TabSize, WrappingIndent};
 
 #[derive(Clone, Copy)]
 pub(super) struct Indentation {
@@ -9,6 +9,14 @@ pub(super) struct Indentation {
 }
 
 impl Settings {
+    pub fn wrap_indent(&self) -> WrappingIndent {
+        if self.enabled("RADIO_LWDEF") { WrappingIndent::None } else { WrappingIndent::Same }
+    }
+
+    pub fn document_wrap(&self, bytes: usize, saved: Option<bool>) -> bool {
+        saved.unwrap_or(self.wrap) && !(self.enabled("CHECK_PERFORMANCE_DEACTIVATEWORDWRAP") && self.large(bytes))
+    }
+
     fn indentation(&self, language: &str) -> Indentation {
         let default = Indentation {
             tabs: TabSize { tab_size: self.tabs.clamp(1, 16), hard_tabs: self.hard_tabs },
@@ -131,7 +139,7 @@ impl Pad {
     pub fn backspace_indent(&mut self, w: &mut Window, cx: &mut Context<Self>) -> bool {
         let doc = self.doc();
         let indent = self.settings.indentation(&doc.language);
-        if !indent.unindent || doc.locked() || doc.selections.len() > 1 {
+        if !indent.unindent || doc.locked() || self.selection().ranges.len() > 1 {
             return false;
         }
         let editor = self.input();
