@@ -2,7 +2,7 @@
 name = "rustpad-plus-plus"
 autotests = false
 description = "Rustpad++ cross-platform text editor"
-version = "0.3.1"
+version = "0.4.0"
 edition = "2024"
 license = "MIT"
 authors = ["Barış Kısır <bariskisir@gmail.com>"]

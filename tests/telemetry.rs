@@ -66,16 +66,16 @@ fn malformed_installation_id_is_replaced() {
 
 #[test]
 fn startup_payload_contains_only_bounded_metadata() {
-    let payload = startup_payload("key-123", "installation", "0.3.1", "windows", "tr");
+    let payload = startup_payload("key-123", "installation", "0.4.0", "windows", "tr");
     assert_eq!(payload["name"].as_str(), Some("Microsoft.ApplicationInsights.key123.Event"));
-    assert_eq!(payload["tags"]["ai.application.ver"].as_str(), Some("0.3.1"));
+    assert_eq!(payload["tags"]["ai.application.ver"].as_str(), Some("0.4.0"));
     assert_eq!(payload["tags"]["ai.user.id"].as_str(), Some("installation"));
     assert_eq!(payload["data"]["baseData"]["name"].as_str(), Some("app.startup"));
 
     let properties = payload["data"]["baseData"]["properties"].as_object().unwrap();
     assert_eq!(properties.len(), 4);
     assert_eq!(properties["appName"].as_str(), Some(APP_NAME));
-    assert_eq!(properties["version"].as_str(), Some("0.3.1"));
+    assert_eq!(properties["version"].as_str(), Some("0.4.0"));
     assert_eq!(properties["platform"].as_str(), Some("windows"));
     assert_eq!(properties["locale"].as_str(), Some("tr"));
 }
